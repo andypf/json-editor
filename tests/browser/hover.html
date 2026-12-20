@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>hover</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, sans-serif;
+        background: #f4f4f5;
+      }
+      .panel {
+        width: 480px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <andypf-json-editor id="editor" show-toolbar></andypf-json-editor>
+    </div>
+    <script src="../../demo/build/index.js"></script>
+    <script>
+      const editor = document.getElementById("editor")
+      editor.data = {
+        name: "json-editor",
+        version: "0.1.0",
+        fast: true,
+        stars: 113,
+        tags: ["json", "editor", "web-component"],
+        maintainer: { name: "Andreas", website: "https://github.com/andypf" },
+        settings: { theme: "default-light", features: { undo: true, search: true } },
+        emptyObject: {},
+        ratio: 0.75,
+        longUrl: "https://example.com/" + "a".repeat(160),
+      }
+      editor.expanded = 2
+    </script>
+  </body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>json-editor demo</title>
+    <style>
+      :root {
+        color-scheme: only light;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f4f4f5;
+        color: #18181b;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+
+      .subtitle {
+        margin: 0 0 20px;
+        color: #52525b;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 960px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+        padding: 16px;
+        box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+
+      .controls label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      select,
+      button {
+        font: inherit;
+        padding: 5px 8px;
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        background: #fff;
+        color: #18181b;
+        color-scheme: only light;
+        -webkit-text-fill-color: #18181b;
+      }
+
+      option {
+        background: #fff;
+        color: #18181b;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      #selection {
+        min-height: 1.4em;
+        margin: 0 0 10px;
+        color: #52525b;
+        font-size: 13px;
+      }
+
+      pre {
+        margin: 0;
+        padding: 12px;
+        max-height: 60vh;
+        overflow: auto;
+        background: #18181b;
+        color: #e4e4e7;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+
+      andypf-json-editor {
+        display: block;
+        min-height: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>json-editor</h1>
+    <p class="subtitle">Tree-based JSON editing as a Web Component.</p>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="controls">
+          <label>
+            Theme
+            <select id="theme"></select>
+          </label>
+          <label><input type="checkbox" id="toolbar" checked />Toolbar</label>
+          <label><input type="checkbox" id="readonly" />Read only</label>
+          <button id="reset" type="button">Reset data</button>
+        </div>
+        <p id="selection">selected: none</p>
+        <andypf-json-editor id="editor"></andypf-json-editor>
+      </section>
+
+      <section class="panel">
+        <div class="controls">Live JSON</div>
+        <pre id="output"></pre>
+      </section>
+    </div>
+
+    <script>
+      // The esbuild dev server does not send cache headers, so bust the cache
+      // for the bundle on every page load.
+      const demoScript = document.createElement("script")
+      demoScript.src = `./build/index.js?t=${Date.now()}`
+      demoScript.async = false
+      document.body.appendChild(demoScript)
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+demo/build/
+coverage/
+*.log
+*.tgz
+.DS_Store

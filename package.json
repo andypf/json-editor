@@ -1,0 +1,109 @@
+{
+  "name": "@andypf/json-editor",
+  "version": "1.0.0",
+  "description": "A fast, embeddable JSON editor built with Web Components",
+  "type": "module",
+  "main": "./dist/cjs/index.cjs",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/iife/index.js",
+  "jsdelivr": "./dist/iife/index.js",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.cjs"
+    },
+    "./react": {
+      "types": "./dist/types/react/JsonEditor.d.ts",
+      "import": "./dist/esm/react/JsonEditor.js",
+      "require": "./dist/cjs/react/JsonEditor.cjs"
+    },
+    "./themes": {
+      "types": "./dist/types/themes.d.ts",
+      "import": "./dist/esm/themes.js",
+      "require": "./dist/cjs/themes.cjs"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": true,
+  "keywords": [
+    "json",
+    "json-editor",
+    "editor",
+    "web-component",
+    "webcomponents",
+    "custom-element",
+    "shadow-dom",
+    "typescript",
+    "tree",
+    "viewer",
+    "visualization",
+    "fast",
+    "large-files"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && NODE_ENV=production node esbuild.config.mjs",
+    "prepack": "pnpm build",
+    "dev": "node esbuild.config.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:hover": "node esbuild.config.mjs && node scripts/test-hover.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"{src,tests,demo,docs}/**/*.{ts,tsx,css,md,html}\" \"*.md\" \"*.json\"",
+    "format:check": "prettier --check \"{src,tests,demo,docs}/**/*.{ts,tsx,css,md,html}\" \"*.md\" \"*.json\""
+  },
+  "author": "Andreas Pfau",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/andypf"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andypf/json-editor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/andypf/json-editor/issues"
+  },
+  "homepage": "https://github.com/andypf/json-editor#readme",
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
+    "postcss": "^8.5.35",
+    "postcss-minify": "^1.2.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
