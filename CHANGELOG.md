@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.1
+
+First published release. Includes the 1.1.0 feature set plus the packaging,
+alignment and documentation fixes below.
+
+### Fixed
+
+- Added separate CJS declaration files (`.d.cts`) and conditional `types`
+  exports so TypeScript resolves both `import` and `require` correctly under
+  `NodeNext`/`Node16`.
+- Centered the expand icon in a dedicated tree gutter, aligned leaf and
+  container keys, and aligned closing brackets with the key column.
+
+### Changed
+
+- Require Node.js 18 or newer.
+- Refreshed the demo playground, README screenshots and npm links.
+
 ## 1.1.0
 
 ### Added
@@ -36,11 +54,6 @@ All notable changes to this project will be documented in this file.
 - Fixed deep shift-click collapse, IME commits, invalid Tab commits and focus
   loss after cancelling an edit.
 - Fixed long-string input overflow/inner scrollbars and a 2px row-action overlap.
-- Centered the expand icon in a dedicated tree gutter, aligned leaf and
-  container keys, and aligned closing brackets with the key column.
-- Added separate CJS declaration files (`.d.cts`) and conditional `types`
-  exports so TypeScript resolves both `import` and `require` correctly under
-  `NodeNext`/`Node16`.
 - Added theme contrast audit and browser layout checks.
 
 ## 1.0.0
