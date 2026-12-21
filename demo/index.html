@@ -4,142 +4,343 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>json-editor demo</title>
-    <style>
-      :root {
-        color-scheme: only light;
-        font-family:
-          ui-sans-serif,
-          system-ui,
-          -apple-system,
-          "Segoe UI",
-          sans-serif;
-      }
-
-      body {
-        margin: 0;
-        padding: 24px;
-        background: #f4f4f5;
-        color: #18181b;
-      }
-
-      h1 {
-        margin: 0 0 4px;
-        font-size: 22px;
-      }
-
-      .subtitle {
-        margin: 0 0 20px;
-        color: #52525b;
-      }
-
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 20px;
-        align-items: start;
-      }
-
-      @media (max-width: 960px) {
-        .layout {
-          grid-template-columns: 1fr;
-        }
-      }
-
-      .panel {
-        background: #fff;
-        border: 1px solid #e4e4e7;
-        border-radius: 10px;
-        padding: 16px;
-        box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
-      }
-
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 14px;
-        align-items: center;
-        margin-bottom: 16px;
-        font-size: 14px;
-      }
-
-      .controls label {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      select,
-      button {
-        font: inherit;
-        padding: 5px 8px;
-        border: 1px solid #d4d4d8;
-        border-radius: 6px;
-        background: #fff;
-        color: #18181b;
-        color-scheme: only light;
-        -webkit-text-fill-color: #18181b;
-      }
-
-      option {
-        background: #fff;
-        color: #18181b;
-      }
-
-      button {
-        cursor: pointer;
-      }
-
-      #selection {
-        min-height: 1.4em;
-        margin: 0 0 10px;
-        color: #52525b;
-        font-size: 13px;
-      }
-
-      pre {
-        margin: 0;
-        padding: 12px;
-        max-height: 60vh;
-        overflow: auto;
-        background: #18181b;
-        color: #e4e4e7;
-        border-radius: 8px;
-        font-size: 12px;
-        line-height: 1.55;
-      }
-
-      andypf-json-editor {
-        display: block;
-        min-height: 300px;
-      }
-    </style>
+    <meta
+      name="description"
+      content="Interactive playground for @andypf/json-editor, a fast JSON editor built as a Web Component."
+    />
+    <title>json-editor playground</title>
+    <meta name="theme-color" content="#e8772e" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <h1>json-editor</h1>
-    <p class="subtitle">Tree-based JSON editing as a Web Component.</p>
-
-    <div class="layout">
-      <section class="panel">
-        <div class="controls">
-          <label>
-            Theme
-            <select id="theme"></select>
-          </label>
-          <label><input type="checkbox" id="toolbar" checked />Toolbar</label>
-          <label><input type="checkbox" id="readonly" />Read only</label>
-          <button id="reset" type="button">Reset data</button>
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">{ }</span>
+        <div class="brand-copy">
+          <h1>json-editor <span class="version">v1.1.0</span></h1>
+          <p>
+            Tree-based JSON editing as a Web Component.
+            <a href="https://github.com/andypf/json-viewer"> Editable further development of json-viewer </a>
+          </p>
         </div>
-        <p id="selection">selected: none</p>
-        <andypf-json-editor id="editor"></andypf-json-editor>
-      </section>
+      </div>
+      <nav class="header-links" aria-label="Project links">
+        <a class="button button-ghost" href="https://github.com/andypf/json-editor">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </header>
 
-      <section class="panel">
-        <div class="controls">Live JSON</div>
-        <pre id="output"></pre>
-      </section>
-    </div>
+    <main class="app-shell">
+      <details class="options-panel" open>
+        <summary class="options-summary">
+          <span>Options</span>
+          <span class="options-summary-hint">live</span>
+        </summary>
 
+        <div class="options-body">
+          <div class="options-head">
+            <div>
+              <h2>Options</h2>
+              <p>Changes apply instantly.</p>
+            </div>
+            <button id="reset-options" class="button button-small" type="button">Reset</button>
+          </div>
+
+          <div class="presets" aria-label="Presets">
+            <button class="preset" type="button" data-preset="default">Default</button>
+            <button class="preset" type="button" data-preset="review">Review</button>
+            <button class="preset" type="button" data-preset="compact">Compact</button>
+          </div>
+
+          <form id="options-form">
+            <fieldset>
+              <legend>Appearance</legend>
+
+              <div class="field">
+                <label for="theme">Theme</label>
+                <select id="theme"></select>
+              </div>
+
+              <div class="field">
+                <label for="expanded">Expanded depth</label>
+                <select id="expanded">
+                  <option value="false">false</option>
+                  <option value="true">true</option>
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="indent">Indent</label>
+                <input id="indent" type="number" min="0" max="8" step="1" data-number-option="indent" />
+              </div>
+
+              <div class="field">
+                <span class="field-label">Expand icon</span>
+                <div class="segmented" role="group" aria-label="Expand icon">
+                  <label>
+                    <input type="radio" name="expand-icon" value="arrow" checked />
+                    <span>Arrow</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="expand-icon" value="square" />
+                    <span>Square</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="expand-icon" value="circle" />
+                    <span>Circle</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-data-types">Show data types</label>
+                <label class="switch">
+                  <input id="show-data-types" type="checkbox" data-option="showDataTypes" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-size">Show item counts</label>
+                <label class="switch">
+                  <input id="show-size" type="checkbox" data-option="showSize" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-line-breaks">Show line breaks</label>
+                <label class="switch">
+                  <input id="show-line-breaks" type="checkbox" data-option="showLineBreaks" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-indent-guides">Show indent guides</label>
+                <label class="switch">
+                  <input id="show-indent-guides" type="checkbox" data-option="showIndentGuides" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Toolbar &amp; actions</legend>
+
+              <div class="field field-switch">
+                <label for="show-toolbar">Show toolbar</label>
+                <label class="switch">
+                  <input id="show-toolbar" type="checkbox" data-option="showToolbar" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-copy">Show copy button</label>
+                <label class="switch">
+                  <input id="show-copy" type="checkbox" data-option="showCopy" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="show-link">Link URL values</label>
+                <label class="switch">
+                  <input id="show-link" type="checkbox" data-option="showLink" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="copy-with-key">Copy with key</label>
+                <label class="switch">
+                  <input id="copy-with-key" type="checkbox" data-option="copyWithKey" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Editing</legend>
+
+              <div class="field field-switch">
+                <label for="readonly">Read only</label>
+                <label class="switch">
+                  <input id="readonly" type="checkbox" data-option="readonly" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <p class="field-hint">Editing is optional. Read-only mode keeps expansion, search, selection and copy.</p>
+
+              <div class="field field-switch">
+                <label for="enable-undo">Enable undo/redo</label>
+                <label class="switch">
+                  <input id="enable-undo" type="checkbox" data-option="enableUndo" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label for="max-undo-steps">Max undo steps</label>
+                <input
+                  id="max-undo-steps"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  step="1"
+                  data-number-option="maxUndoSteps"
+                />
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Tree behavior</legend>
+
+              <div class="field field-switch">
+                <label for="expand-empty">Expand empty containers</label>
+                <label class="switch">
+                  <input id="expand-empty" type="checkbox" data-option="expandEmpty" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field field-switch">
+                <label for="preserve-expanded">Preserve expanded rows</label>
+                <label class="switch">
+                  <input id="preserve-expanded" type="checkbox" data-option="preserveExpanded" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="field">
+                <label for="array-chunk-size">Array chunk size</label>
+                <input
+                  id="array-chunk-size"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  step="1"
+                  data-number-option="arrayChunkSize"
+                />
+              </div>
+            </fieldset>
+          </form>
+
+          <div class="options-actions">
+            <button id="reset-data" class="button button-small" type="button">Reset data</button>
+          </div>
+        </div>
+      </details>
+
+      <section class="workspace" aria-labelledby="preview-title">
+        <div class="workspace-head">
+          <div>
+            <h2 id="preview-title">Preview</h2>
+            <p>Edit inline, or use the toolbar. Everything updates live.</p>
+          </div>
+          <div class="workspace-actions">
+            <button id="mark-saved" class="button button-small" type="button">Mark saved</button>
+            <button id="download" class="button button-small" type="button">Download</button>
+          </div>
+        </div>
+
+        <div class="workspace-meta">
+          <div class="status-chips">
+            <span id="mode-chip" class="chip chip-mode">Editable</span>
+            <span id="dirty-chip" class="chip chip-saved" aria-live="polite">
+              <span class="chip-dot" aria-hidden="true"></span>
+              <span id="dirty-label">Saved</span>
+            </span>
+          </div>
+          <div class="status-details">
+            <span id="selection-status">Selected: none</span>
+            <span id="change-status">Last change: none</span>
+          </div>
+        </div>
+
+        <div class="editor-card">
+          <andypf-json-editor id="editor"></andypf-json-editor>
+        </div>
+
+        <div class="output-card">
+          <div class="tabs" role="tablist" aria-label="Output view">
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-json"
+              aria-controls="panel-json"
+              aria-selected="true"
+              tabindex="0"
+            >
+              Live JSON
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-html"
+              aria-controls="panel-html"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Usage HTML
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-source"
+              aria-controls="panel-source"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Source
+            </button>
+            <span class="tab-spacer"></span>
+            <button id="copy-output" class="button button-small" type="button">Copy</button>
+          </div>
+
+          <div id="panel-json" class="tab-panel" role="tabpanel" aria-labelledby="tab-json">
+            <pre id="output-json" class="code-block"></pre>
+          </div>
+
+          <div id="panel-html" class="tab-panel" role="tabpanel" aria-labelledby="tab-html" hidden>
+            <pre id="output-html" class="code-block"></pre>
+          </div>
+
+          <div id="panel-source" class="tab-panel" role="tabpanel" aria-labelledby="tab-source" hidden>
+            <label class="visually-hidden" for="source">JSON source</label>
+            <textarea id="source" spellcheck="false" aria-describedby="source-error"></textarea>
+            <p id="source-error" class="source-error" role="alert"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>MIT © Andreas Pfau</span>
+      <span>
+        <a href="https://github.com/andypf/json-editor">json-editor</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/andypf/json-viewer">json-viewer</a>
+      </span>
+    </footer>
+
+    <noscript>This playground requires JavaScript.</noscript>
     <script>
       // The esbuild dev server does not send cache headers, so bust the cache
       // for the bundle on every page load.

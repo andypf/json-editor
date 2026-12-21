@@ -1,5 +1,5 @@
-import type { JsonType, JsonValue } from "../types"
-import { displayTypeOf, isContainer, isUrl, jsonTypeOf } from "../value"
+import type { JsonType, JsonValue } from "../types.js"
+import { displayTypeOf, isContainer, isUrl, jsonTypeOf } from "../value.js"
 
 export interface RowView {
   element: HTMLDivElement
@@ -144,12 +144,16 @@ export function createRow(input: CreateRowInput): RowView {
   let expandIcon: HTMLElement | null = null
   if (hasChildren) {
     const iconWrapper = document.createElement("span")
-    iconWrapper.className = "icon-wrapper expand-wrapper"
+    iconWrapper.className = "expand-wrapper"
     iconWrapper.dataset.action = "toggle"
     iconWrapper.title = expanded ? "Collapse (Shift+Click to collapse all)" : "Expand (Shift+Click to expand all)"
     expandIcon = span("expand icon clickable")
     iconWrapper.appendChild(expandIcon)
     wrapper.appendChild(iconWrapper)
+  } else if (key !== null) {
+    const spacer = span("expand-spacer")
+    spacer.setAttribute("aria-hidden", "true")
+    wrapper.appendChild(spacer)
   }
 
   let keyElement: HTMLElement | null = null

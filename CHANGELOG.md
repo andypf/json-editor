@@ -36,6 +36,11 @@ All notable changes to this project will be documented in this file.
 - Fixed deep shift-click collapse, IME commits, invalid Tab commits and focus
   loss after cancelling an edit.
 - Fixed long-string input overflow/inner scrollbars and a 2px row-action overlap.
+- Centered the expand icon in a dedicated tree gutter, aligned leaf and
+  container keys, and aligned closing brackets with the key column.
+- Added separate CJS declaration files (`.d.cts`) and conditional `types`
+  exports so TypeScript resolves both `import` and `require` correctly under
+  `NodeNext`/`Node16`.
 - Added theme contrast audit and browser layout checks.
 
 ## 1.0.0

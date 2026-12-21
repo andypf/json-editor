@@ -1,9 +1,9 @@
 import styles from "./styles.css?inline"
-import { History } from "./history"
-import { childPointer, lastSegment, parentPointer } from "./json-pointer"
-import { JsonDocument, uniqueKey, type Operation } from "./model"
-import { Renderer, type RendererCallbacks } from "./renderer/renderer"
-import { themeForegroundColor, themeStyles } from "./themes"
+import { History } from "./history.js"
+import { childPointer, lastSegment, parentPointer } from "./json-pointer.js"
+import { JsonDocument, uniqueKey, type Operation } from "./model.js"
+import { Renderer, type RendererCallbacks } from "./renderer/renderer.js"
+import { themeForegroundColor, themeStyles } from "./themes.js"
 import type {
   ChangeOperation,
   ExpandIconType,
@@ -15,9 +15,14 @@ import type {
   JsonType,
   JsonValue,
   ThemeDefinition,
-} from "./types"
-import { assertJsonValue, cloneJsonValue, isContainer, isJsonObject, jsonTypeOf, parseJsonNumber } from "./value"
-import { validateBoolean, validateBooleanOrPositiveNumber, validatePositiveNumber, validateString } from "./validator"
+} from "./types.js"
+import { assertJsonValue, cloneJsonValue, isContainer, isJsonObject, jsonTypeOf, parseJsonNumber } from "./value.js"
+import {
+  validateBoolean,
+  validateBooleanOrPositiveNumber,
+  validatePositiveNumber,
+  validateString,
+} from "./validator.js"
 
 const DEFAULT_OPTIONS: JsonEditorOptions = {
   indent: 2,

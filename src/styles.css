@@ -226,9 +226,9 @@
 }
 .data-row > .children {
   display: none;
-  /* 3px aligns the guide with the center of the expand icon. */
-  margin-left: 3px;
-  padding-left: calc(var(--indent-step, 10px) + 2px);
+  /* The guide runs through the center of the parent's expand gutter. */
+  margin-left: calc(var(--tree-step, 16px) / 2);
+  padding-left: calc(var(--tree-step, 16px) / 2 - 1px);
   border-left: 1px solid var(--base02);
   border-left-color: color-mix(in srgb, var(--base02) 72%, transparent);
 }
@@ -248,6 +248,29 @@
 .data-row .key-value-wrapper {
   display: flex;
   align-items: var(--json-viewer-row-align, flex-start);
+}
+
+.data-row .expand-wrapper,
+.data-row .expand-spacer {
+  display: inline-flex;
+  flex: 0 0 var(--tree-step, 16px);
+  align-items: center;
+  justify-content: center;
+  width: var(--tree-step, 16px);
+  height: 1.5em;
+  height: 1lh;
+  margin: 0;
+  padding: 0;
+}
+
+.data-row .expand-wrapper {
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.data-row .expand-wrapper:hover {
+  background-color: var(--base02);
 }
 
 .data-row .key {
@@ -283,6 +306,7 @@
 
 .data-row > .closing-parenthesis {
   display: none;
+  margin-left: var(--tree-step, 16px);
 }
 .data-row.expanded > .closing-parenthesis {
   display: inline-block;
@@ -732,6 +756,7 @@
 
 .container {
   --indent-step: 10px;
+  --tree-step: max(16px, calc(var(--indent-step) + 6px));
 }
 
 .editor-content {

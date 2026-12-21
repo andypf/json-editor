@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="json-editor">
+  <title>json-editor</title>
+  <rect width="64" height="64" rx="15" fill="#e8772e" />
+  <g
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M25 16C20 16 17 20 17 26V29C17 31 15 32 11 32C15 32 17 33 17 35V38C17 44 20 48 25 48" />
+    <path d="M39 16C44 16 47 20 47 26V29C47 31 49 32 53 32C49 32 47 33 47 35V38C47 44 44 48 39 48" />
+  </g>
+</svg>

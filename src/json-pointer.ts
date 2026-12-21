@@ -1,5 +1,5 @@
-import type { JsonObject, JsonValue } from "./types"
-import { isJsonObject } from "./value"
+import type { JsonObject, JsonValue } from "./types.js"
+import { isJsonObject } from "./value.js"
 
 const ARRAY_INDEX = /^(?:0|[1-9]\d*)$/
 

@@ -1,8 +1,8 @@
-import { childPointer, getAt, parentPointer, parsePointer } from "../json-pointer"
-import type { JsonEditorOptions, JsonType, JsonValue, SearchMatch } from "../types"
-import { displayTypeOf, isContainer, isJsonObject, isUrl, jsonTypeOf, parseJsonNumber } from "../value"
-import { createRow, formatValue, type RowView } from "./row"
-import { Toolbar } from "./toolbar"
+import { childPointer, getAt, parentPointer, parsePointer } from "../json-pointer.js"
+import type { JsonEditorOptions, JsonType, JsonValue, SearchMatch } from "../types.js"
+import { displayTypeOf, isContainer, isJsonObject, isUrl, jsonTypeOf, parseJsonNumber } from "../value.js"
+import { createRow, formatValue, type RowView } from "./row.js"
+import { Toolbar } from "./toolbar.js"
 
 export interface RendererCallbacks {
   onSelect: (pointer: string | null) => void

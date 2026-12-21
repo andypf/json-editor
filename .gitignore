@@ -2,6 +2,7 @@ node_modules/
 dist/
 demo/build/
 coverage/
+.review/
 *.log
 *.tgz
 .DS_Store
