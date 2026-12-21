@@ -3,7 +3,8 @@
 A fast, embeddable JSON editor built with Web Components and TypeScript.
 
 `@andypf/json-editor` is the editable further development of
-[`@andypf/json-viewer`](https://github.com/andypf/json-viewer). It keeps the
+[`@andypf/json-viewer`](https://github.com/andypf/json-viewer)
+([npm](https://www.npmjs.com/package/@andypf/json-viewer)). It keeps the
 viewer's base16 themes and option vocabulary, and adds a lazy, editable tree
 with inline editing. Editing is **optional**: set `readonly` to use the same
 component as a read-only viewer.
@@ -446,4 +447,5 @@ The design notes and architecture are in [`docs/concept.md`](docs/concept.md).
 
 MIT © Andreas Pfau
 
-Related: [`@andypf/json-viewer`](https://github.com/andypf/json-viewer)
+Related: [`@andypf/json-viewer`](https://github.com/andypf/json-viewer) ·
+[npm](https://www.npmjs.com/package/@andypf/json-viewer)
