@@ -139,8 +139,9 @@ and prevent two sources of truth.
   renders the next chunk.
 - Search traverses the model, not the DOM, so it also finds nodes in collapsed
   branches. Matches are revealed by expanding their ancestor path.
-- Indentation is controlled by the `--indent-step` CSS variable; changing the
-  indent option does not rebuild the tree.
+- Indentation is controlled by the `--indent-step` CSS variable; the expand
+  gutter (`--tree-step`) is derived from it and keeps keys, the icon and the
+  indent guide aligned. Changing the indent option does not rebuild the tree.
 - Copying a subtree serializes only that subtree.
 - The renderer keeps a `Map<pointer, RowView>` for materialized rows only.
 
