@@ -16,6 +16,11 @@ display, while the editor is the one to use when JSON has to be changed.
 
 ![json-editor with the default-light theme](docs/editor-light.png)
 
+## Demo
+
+Try the live playground at
+[pfau-software.de/json-editor](https://pfau-software.de/json-editor/).
+
 ## Features
 
 - `<andypf-json-editor>` custom element with Shadow DOM and no runtime
