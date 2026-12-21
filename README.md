@@ -19,7 +19,7 @@ display, while the editor is the one to use when JSON has to be changed.
 ## Demo
 
 Try the live playground at
-[pfau-software.de/json-editor](https://pfau-software.de/json-editor/).
+[pfau-software.de/json-editor/demo](https://pfau-software.de/json-editor/demo/).
 
 ## Features
 
