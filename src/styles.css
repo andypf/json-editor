@@ -258,6 +258,7 @@
   justify-content: center;
   width: var(--tree-step, 16px);
   height: 1.5em;
+  height: 1lh;
   margin: 0;
   padding: 0;
 }
