@@ -1,6 +1,6 @@
-import { arrayIndex, childPointer, getAt, lastSegment, parentPointer, parsePointer } from "./json-pointer"
-import type { JsonObject, JsonValue } from "./types"
-import { isJsonObject } from "./value"
+import { arrayIndex, childPointer, getAt, lastSegment, parentPointer, parsePointer } from "./json-pointer.js"
+import type { JsonObject, JsonValue } from "./types.js"
+import { isJsonObject } from "./value.js"
 
 export type SetOperation = {
   kind: "set"

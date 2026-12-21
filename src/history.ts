@@ -1,4 +1,4 @@
-import type { Operation } from "./model"
+import type { Operation } from "./model.js"
 
 interface HistoryEntry {
   operation: Operation

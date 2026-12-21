@@ -1,6 +1,6 @@
 import * as React from "react"
-import "../component"
-import type { JsonEditor as JsonEditorElement } from "../component"
+import "../component.js"
+import type { JsonEditor as JsonEditorElement } from "../component.js"
 import type {
   ExpandIconType,
   JsonChangeDetail,
@@ -9,7 +9,7 @@ import type {
   JsonSelectionDetail,
   JsonValue,
   ThemeDefinition,
-} from "../types"
+} from "../types.js"
 
 export interface JsonEditorProps extends Omit<
   React.HTMLAttributes<JsonEditorElement>,

@@ -13,19 +13,34 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.cjs"
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/types/index.d.cts",
+        "default": "./dist/cjs/index.cjs"
+      }
     },
     "./react": {
-      "types": "./dist/types/react/JsonEditor.d.ts",
-      "import": "./dist/esm/react/JsonEditor.js",
-      "require": "./dist/cjs/react/JsonEditor.cjs"
+      "import": {
+        "types": "./dist/types/react/JsonEditor.d.ts",
+        "default": "./dist/esm/react/JsonEditor.js"
+      },
+      "require": {
+        "types": "./dist/types/react/JsonEditor.d.cts",
+        "default": "./dist/cjs/react/JsonEditor.cjs"
+      }
     },
     "./themes": {
-      "types": "./dist/types/themes.d.ts",
-      "import": "./dist/esm/themes.js",
-      "require": "./dist/cjs/themes.cjs"
+      "import": {
+        "types": "./dist/types/themes.d.ts",
+        "default": "./dist/esm/themes.js"
+      },
+      "require": {
+        "types": "./dist/types/themes.d.cts",
+        "default": "./dist/cjs/themes.cjs"
+      }
     },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
@@ -54,7 +69,7 @@
     "large-files"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && NODE_ENV=production node esbuild.config.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-cjs-types.mjs && NODE_ENV=production node esbuild.config.mjs",
     "prepack": "pnpm build",
     "dev": "node esbuild.config.mjs --watch",
     "typecheck": "tsc --noEmit",
@@ -70,6 +85,9 @@
   },
   "author": "Andreas Pfau",
   "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
   "packageManager": "pnpm@12.24.0",
   "funding": {
     "type": "github",

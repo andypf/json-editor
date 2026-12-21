@@ -1,5 +1,5 @@
-export { JsonEditor } from "./component"
-export { availableThemes, themeForegroundColor, themeStyles } from "./themes"
+export { JsonEditor } from "./component.js"
+export { availableThemes, themeForegroundColor, themeStyles } from "./themes.js"
 export type {
   ChangeOperation,
   DisplayType,
@@ -15,4 +15,4 @@ export type {
   JsonValue,
   SearchMatch,
   ThemeDefinition,
-} from "./types"
+} from "./types.js"

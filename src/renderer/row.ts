@@ -1,5 +1,5 @@
-import type { JsonType, JsonValue } from "../types"
-import { displayTypeOf, isContainer, isUrl, jsonTypeOf } from "../value"
+import type { JsonType, JsonValue } from "../types.js"
+import { displayTypeOf, isContainer, isUrl, jsonTypeOf } from "../value.js"
 
 export interface RowView {
   element: HTMLDivElement

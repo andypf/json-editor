@@ -1,4 +1,4 @@
-import type { DisplayType, JsonObject, JsonType, JsonValue } from "./types"
+import type { DisplayType, JsonObject, JsonType, JsonValue } from "./types.js"
 
 export function isJsonObject(value: JsonValue): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value)
