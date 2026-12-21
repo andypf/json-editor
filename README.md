@@ -399,6 +399,22 @@ and 19. Use a ref for imperative methods such as `getData()`, `markClean()`,
 Large documents should use a numeric `expanded` level. `expanded=true` expands
 every container and can be expensive; chunking still applies per container.
 
+The editor is not a virtualized viewer. Rows that have been loaded stay in the
+DOM, and the full document, its initial snapshot and the undo history are kept
+in memory. `setData` validates and clones the value, and large JSON strings are
+parsed on the main thread.
+
+Search is synchronous and runs on every keystroke. It scans the whole model and
+expands every match, so a broad term — or a match deep inside a large array —
+can block the UI and materialize thousands of rows. For large documents, prefer
+specific search terms, keep `expanded` numeric, and tune `arrayChunkSize`.
+`enableUndo=false` disables the undo/redo interactions but still records
+history; lower `maxUndoSteps` if history memory matters.
+
+For hundreds of thousands of nodes, very wide arrays or multi-megabyte strings,
+consider paging the data, a virtualized viewer, or `@andypf/json-viewer` for
+read-only use.
+
 ## Browser support and SSR
 
 - Requires Custom Elements v1 and Shadow DOM.
