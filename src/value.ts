@@ -55,12 +55,15 @@ export function assertJsonValue(value: unknown, path = "$", seen = new Set<objec
 
   const objectValue = value as object
   if (seen.has(objectValue)) {
-    throw new TypeError(`Circular reference at ${path}`)
+    throw new TypeError(`Circular or shared reference at ${path}`)
   }
   seen.add(objectValue)
 
   if (Array.isArray(objectValue)) {
-    objectValue.forEach((child, index) => assertJsonValue(child, `${path}[${index}]`, seen))
+    // Iterate by index instead of forEach so sparse arrays are rejected.
+    for (let index = 0; index < objectValue.length; index += 1) {
+      assertJsonValue(objectValue[index], `${path}[${index}]`, seen)
+    }
   } else {
     const prototype = Object.getPrototypeOf(objectValue)
     if (prototype !== Object.prototype && prototype !== null) {
@@ -70,8 +73,6 @@ export function assertJsonValue(value: unknown, path = "$", seen = new Set<objec
       assertJsonValue(child, `${path}.${key}`, seen)
     }
   }
-
-  seen.delete(objectValue)
 }
 
 export function cloneJsonValue<T extends JsonValue>(value: T): T {

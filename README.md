@@ -2,47 +2,69 @@
 
 A fast, embeddable JSON editor built with Web Components and TypeScript.
 
-`@andypf/json-editor` is the editing counterpart to
-[`@andypf/json-viewer`](https://github.com/andypf/json-viewer). It uses the same
-visual language, the same themes and a familiar option set, but renders a
-lazy, editable tree instead of a read-only view.
+`@andypf/json-editor` is the editable further development of
+[`@andypf/json-viewer`](https://github.com/andypf/json-viewer). It keeps the
+viewer's base16 themes and option vocabulary, and adds a lazy, editable tree
+with inline editing. Editing is **optional**: set `readonly` to use the same
+component as a read-only viewer.
 
-It requires a browser with Custom Elements v1 and Shadow DOM. Constructable
-stylesheets are used when available, with a `<style>` fallback.
+The two packages are independent. The viewer remains the leaner choice for pure
+display, while the editor is the one to use when JSON has to be changed.
 
-> Status: `1.0.0`. The public API follows semantic versioning.
+> Status: `1.1.0`. The public API follows semantic versioning.
 
 ![json-editor with the default-light theme](docs/editor-light.png)
 
 ## Features
 
-- `<andypf-json-editor>` custom element with Shadow DOM. No runtime dependencies.
-- Tree-based, inline editing of values and object keys.
-- Multiline string editing with `Shift+Enter` for line breaks.
+- `<andypf-json-editor>` custom element with Shadow DOM and no runtime
+  dependencies.
+- Tree-based inline editing of values and object keys.
+- Multiline string editing with `Shift+Enter`.
 - Add, delete, duplicate and change the type of a node.
-- Operation-based undo/redo with a configurable history size.
-- JSON Pointer based API, `json-change` and `json-selection` events.
+- Operation-based undo/redo with a configurable history limit.
+- Dirty-state tracking that stays correct across undo, redo and branch changes.
+- Live `json-input` drafts for previews and autosave without mutating the model.
+- `getDataAsText()` and browser-side JSON downloads.
+- JSON Pointer API and `json-change` / `json-input` / `json-dirty` /
+  `json-selection` events.
 - Search across keys and values, including collapsed branches.
-- Lazy rendering: collapsed subtrees are not materialized.
-- Chunked rendering for large arrays and objects.
-- Viewer-compatible themes and options.
-- TypeScript types and a React wrapper.
+- Lazy rendering for collapsed subtrees and chunked rendering for large arrays.
+- Viewer-compatible themes and options, with contrast-aware UI chrome.
+- TypeScript types, ESM/CJS/IIFE builds and a React wrapper.
+
+## Relationship to json-viewer
+
+|              | [`json-viewer`](https://github.com/andypf/json-viewer) | `json-editor`                               |
+| ------------ | ------------------------------------------------------ | ------------------------------------------- |
+| Purpose      | Read-only JSON visualization                           | Editing, plus optional read-only mode       |
+| Editing      | No                                                     | Yes                                         |
+| Themes       | Base16 themes                                          | The same base16 themes                      |
+| Options      | Viewer options                                         | Familiar viewer options plus editor options |
+| Size         | Smaller, read-only focused                             | Larger, includes editing and history        |
+| Relationship | Read-only library                                      | Editable further development                |
+
+If you only need to display JSON, the viewer is still a good fit. If you need
+editing, inline input validation, history or dirty-state handling, use the
+editor – and set `readonly` when a particular instance should only be viewed.
 
 ## Install
 
 ```bash
 npm install @andypf/json-editor
+# or
+pnpm add @andypf/json-editor
+# or
+yarn add @andypf/json-editor
 ```
+
+Then import the component once:
 
 ```js
 import "@andypf/json-editor"
 ```
 
-```html
-<andypf-json-editor show-toolbar data='{"name":"test"}'></andypf-json-editor>
-```
-
-Or load the IIFE build directly:
+Or load the IIFE build directly from a CDN:
 
 ```html
 <script src="https://unpkg.com/@andypf/json-editor/dist/iife/index.js"></script>
@@ -50,83 +72,128 @@ Or load the IIFE build directly:
 <andypf-json-editor show-toolbar> { "name": "test", "items": [1, 2, 3] } </andypf-json-editor>
 ```
 
-## Usage
-
-### Attributes
+## Quick start
 
 ```html
-<andypf-json-editor
-  indent="2"
-  expanded="2"
-  theme="monokai"
-  show-toolbar
-  show-data-types
-  show-size
-  expand-icon-type="arrow"
-  readonly
-></andypf-json-editor>
+<andypf-json-editor show-toolbar data='{"name":"Ada","roles":["admin","editor"],"active":true}'></andypf-json-editor>
 ```
-
-Boolean attributes follow standard HTML semantics: their presence enables the
-option, `="false"` disables it. Removing an attribute resets it to the default.
-
-### Properties
 
 ```js
 const editor = document.querySelector("andypf-json-editor")
 
-editor.data = { name: "test" }
-editor.theme = "monokai"
-editor.showToolbar = true
-editor.expanded = 2
-editor.readonly = false
-```
-
-Prefer properties for object values such as `data` and custom `theme` objects.
-
-### React
-
-```jsx
-import JsonEditor from "@andypf/json-editor/react"
-
-export function Example({ data }) {
-  return <JsonEditor data={data} showToolbar expanded={2} />
+editor.data = {
+  name: "Ada",
+  roles: ["admin", "editor"],
+  active: true,
 }
+
+editor.addEventListener("json-change", (event) => {
+  console.log("saved JSON:", editor.getData())
+})
 ```
+
+The element supports three ways to provide the initial document:
+
+```html
+<!-- 1. JSON string in the data attribute -->
+<andypf-json-editor data='{"a":1}'></andypf-json-editor>
+
+<!-- 2. JSON as light DOM content -->
+<andypf-json-editor>{ "a": 1 }</andypf-json-editor>
+
+<!-- 3. A property (preferred for objects) -->
+<andypf-json-editor></andypf-json-editor>
+```
+
+```js
+document.querySelector("andypf-json-editor").data = { a: 1 }
+```
+
+## Read-only mode: editing is optional
+
+Set `readonly` to disable all editing interactions. The tree can still be
+expanded, collapsed, searched, selected and copied, and URL values remain
+clickable.
+
+```html
+<andypf-json-editor readonly show-toolbar data='{"a":1}'></andypf-json-editor>
+```
+
+```js
+editor.readonly = true
+```
+
+In read-only mode the type menu is disabled, row actions are hidden, and the
+toolbar's undo/redo/reset controls are disabled. The public API still remains
+available to the host application.
+
+> The editor does not fetch JSON from URLs. If your data comes from a URL, load
+> it in your application and assign the parsed value to `data`/`setData()`.
 
 ## Options
 
+All options are available as properties (camelCase) and as attributes
+(kebab-case). Boolean attributes follow standard HTML semantics: presence
+enables the option, `="false"` disables it. Removing an attribute resets it to
+its default.
+
 | Option             | Type                                  | Default           | Description                                                                       |
 | ------------------ | ------------------------------------- | ----------------- | --------------------------------------------------------------------------------- |
-| `indent`           | number                                | `2`               | Indentation step used by the tree and by copied JSON.                             |
+| `data`             | JSON value or JSON string             | `null`            | Initial document. `null` clears the document. Prefer the property for objects.    |
+| `indent`           | number                                | `2`               | Indentation step for the tree and copied JSON.                                    |
 | `expanded`         | boolean \| number                     | `1`               | Initial expansion depth. `true` expands everything, `false` collapses everything. |
-| `theme`            | string \| object                      | `"default-light"` | Name of a built-in theme or a custom base16 palette object.                       |
+| `theme`            | string \| object                      | `"default-light"` | Built-in theme name or a custom base16 palette object.                            |
 | `showDataTypes`    | boolean                               | `true`            | Show type badges such as `string`, `int`, `bool`.                                 |
-| `showToolbar`      | boolean                               | `false`           | Show the toolbar with undo/redo, expansion, indentation and search.               |
+| `showToolbar`      | boolean                               | `false`           | Show undo/redo, expansion, indentation, details and search controls.              |
 | `expandIconType`   | `"arrow"` \| `"square"` \| `"circle"` | `"arrow"`         | Expand/collapse icon style.                                                       |
-| `showCopy`         | boolean                               | `true`            | Show the per-row copy action.                                                     |
+| `showCopy`         | boolean                               | `true`            | Show the per-row copy button.                                                     |
 | `showSize`         | boolean                               | `true`            | Show item counts for objects and arrays.                                          |
 | `showLink`         | boolean                               | `true`            | Render HTTP/HTTPS string values as links.                                         |
-| `showLineBreaks`   | boolean                               | `false`           | Preserve line breaks in string values.                                            |
+| `showLineBreaks`   | boolean                               | `false`           | Preserve line breaks inside string values.                                        |
+| `showIndentGuides` | boolean                               | `true`            | Show vertical guides for nesting levels.                                          |
 | `preserveExpanded` | boolean                               | `false`           | Keep manually expanded rows when `data` is replaced.                              |
 | `expandEmpty`      | boolean                               | `true`            | Automatically expand empty objects and arrays.                                    |
-| `copyWithKey`      | boolean                               | `false`           | Copy `"key": value` instead of just the value.                                    |
-| `readonly`         | boolean                               | `false`           | Disable all editing interactions.                                                 |
-| `enableUndo`       | boolean                               | `true`            | Record operations in the undo history.                                            |
+| `copyWithKey`      | boolean                               | `false`           | Copy `"key": value` instead of only the value.                                    |
+| `readonly`         | boolean                               | `false`           | Disable editing interactions. Editing is optional.                                |
+| `enableUndo`       | boolean                               | `true`            | Enable undo/redo interactions. Change tracking for dirty state remains active.    |
 | `maxUndoSteps`     | number                                | `200`             | Maximum number of undo steps.                                                     |
 | `arrayChunkSize`   | number                                | `100`             | Number of children rendered per chunk.                                            |
 
-## API
+### Attributes vs. properties
+
+```js
+const editor = document.querySelector("andypf-json-editor")
+
+editor.indent = 2
+editor.expanded = 2
+editor.theme = "monokai"
+editor.showToolbar = true
+editor.readonly = false
+
+editor.setAttribute("show-toolbar", "")
+editor.setAttribute("expand-icon-type", "square")
+```
+
+Use properties for `data`, custom `theme` objects and other non-primitive
+values.
+
+## Methods
 
 ```js
 // Data
-editor.getData() // current JSON value
-editor.setData(value) // replace the document and reset history
-editor.getValue("/users/0/name")
+editor.getData() // live JSON value
+editor.getDataAsText(2) // formatted JSON string; 0 = minified
+editor.setData(value) // replace document, reset history
+editor.download("data.json") // browser-only JSON download
+editor.getValue("/users/0/name") // live value at a JSON Pointer
 editor.setValue("/users/0/name", "Ada")
-editor.insert("/users/-", { name: "Grace" })
+editor.insert("/users/-", { name: "Grace" }) // "-" appends to an array
 editor.removeValue("/users/0")
 editor.renameKey("/users/0/name", "displayName")
+
+// Dirty state
+editor.isDirty // boolean
+editor.markClean() // mark the current state as saved
 
 // History
 editor.undo()
@@ -144,21 +211,33 @@ editor.search("ada")
 editor.clearSearch()
 ```
 
-Paths use JSON Pointer ([RFC 6901](https://datatracker.ietf.org/doc/html/rfc6901)).
-The root is `""`, object properties are `/key`, array items are `/index`, and
-`/-` appends to an array.
+### JSON Pointer paths
 
-`editor.data = null` clears the document. To edit a literal root `null`, pass
-the string `"null"`.
+Paths use JSON Pointer ([RFC 6901](https://datatracker.ietf.org/doc/html/rfc6901)):
+
+- Root: `""`
+- Object property: `/user/name`
+- Array item: `/users/0`
+- Append to an array: `/users/-`
+
+`getValue()` throws for invalid or missing paths. `setValue()` expects an
+existing path; use `insert()` to create a new property or array item.
+
+### Data rules
 
 Values must be JSON-serializable. Functions, `undefined`, `NaN`, `Infinity`,
-`Date` instances, class instances and circular structures are rejected with a
-console warning. Re-assigning structurally identical JSON is a no-op, so it
-does not clear the undo history.
+`Date` instances, class instances, sparse arrays, shared references and circular
+structures are rejected with a console warning.
 
-`getData()` and the `data` getter return the live internal value. Treat it as
-read-only; mutate through the editor API so that events and history stay
-consistent.
+- `setData()` and the `data` setter store a **snapshot**. Later mutations of the
+  object passed by the caller do not affect the editor.
+- Re-assigning structurally identical JSON is a no-op and does not clear the
+  undo history.
+- `data = null` clears the document. To edit a literal root `null`, pass the
+  string `"null"`.
+- `getData()`, `getValue()` and the `data` getter return live internal values.
+  Treat them as read-only and mutate through the editor API.
+- The `data` field in event details is live as well.
 
 ## Events
 
@@ -170,16 +249,47 @@ editor.addEventListener("json-change", (event) => {
   console.log(operation, pointer, value, previous, data)
 })
 
+editor.addEventListener("json-input", (event) => {
+  const { pointer, raw, value, valid } = event.detail
+  // Live draft while typing; the document is not committed yet.
+  console.log(pointer, raw, value, valid)
+})
+
+editor.addEventListener("json-dirty", (event) => {
+  console.log("dirty:", event.detail.dirty)
+})
+
 editor.addEventListener("json-selection", (event) => {
   const { pointer, value } = event.detail
   console.log(pointer, value)
 })
 ```
 
-`json-change` operations: `update`, `insert`, `delete`, `rename`, `typechange`,
-`undo`, `redo`, `reset`.
+`json-change` fires for committed changes. Operations are `update`, `insert`,
+`delete`, `rename`, `typechange`, `undo`, `redo` and `reset`.
 
-## Keyboard
+`json-input` fires while typing in a value field. It does not mutate the
+document or history. The `valid` flag is `false` for intermediate invalid values
+such as an unfinished number.
+
+`json-dirty` fires whenever the dirty state changes: on edits, undo/redo,
+`markClean()` and document loads. It also accounts for discarded redo branches.
+
+`json-selection` fires when the selected row changes.
+
+## Editing and keyboard
+
+- Click a string or number value to edit it inline.
+- `Enter` or `Tab` commits; `Tab` moves to the next value; `Shift+Tab` moves
+  backwards; `Escape` cancels and returns focus to the row.
+- `Shift+Enter` inserts a line break in a multiline string.
+- `F2` or double-click renames an object key.
+- The type badge or the `…` menu switches between string, number, boolean,
+  null, object and array.
+- The `+` action adds a child to an object or array.
+- Booleans need a second click (or `Enter`) to toggle after selecting the row.
+- The `…` menu contains duplicate, copy JSON, delete and type actions.
+- Invalid input stays visible with an inline error and is not committed.
 
 | Key                          | Action                                                    |
 | ---------------------------- | --------------------------------------------------------- |
@@ -198,15 +308,20 @@ editor.addEventListener("json-selection", (event) => {
 
 ## Theming
 
-![json-editor with the monokai theme](docs/editor-dark.png)
-
-The editor uses the same base16 CSS variables as the viewer. All themes from
-`@andypf/json-viewer` are available, plus custom palettes:
+The editor ships the same base16 themes as the viewer (78 palettes) and uses
+the same CSS variables. UI chrome and icons use a contrast-aware foreground
+(`--je-fg`), while syntax highlighting uses the palette's syntax colors.
 
 ```js
 import { availableThemes } from "@andypf/json-editor"
 
 editor.theme = "monokai"
+console.log(availableThemes)
+```
+
+A custom theme is a complete base16 palette:
+
+```js
 editor.theme = {
   base00: "#1e1e1e",
   base01: "#2d2d2d",
@@ -227,45 +342,108 @@ editor.theme = {
 }
 ```
 
-You can also import the theme helpers directly:
+Theme helpers are also available from the subpath:
 
 ```js
-import { availableThemes, themeStyles } from "@andypf/json-editor/themes"
+import { availableThemes, themeForegroundColor, themeStyles } from "@andypf/json-editor/themes"
 ```
 
-## Performance
+![json-editor with the monokai theme](docs/editor-dark.png)
 
-- Collapsed subtrees are not created in the DOM.
-- Children are rendered in chunks (`arrayChunkSize`).
+A visual audit of toolbar icons across representative themes is available in
+[`docs/toolbar-themes.png`](docs/toolbar-themes.png).
+
+## React
+
+```jsx
+import JsonEditor from "@andypf/json-editor/react"
+import { useRef } from "react"
+
+export function Example({ data }) {
+  const editorRef = useRef(null)
+
+  return (
+    <>
+      <JsonEditor
+        ref={editorRef}
+        data={data}
+        showToolbar
+        expanded={2}
+        onChange={(detail) => console.log("change", detail.pointer)}
+        onInput={(detail) => console.log("draft", detail.raw, detail.valid)}
+        onDirty={(detail) => console.log("dirty", detail.dirty)}
+        onSelection={(detail) => console.log("selected", detail.pointer)}
+      />
+      <button type="button" onClick={() => editorRef.current?.markClean()}>
+        Save
+      </button>
+    </>
+  )
+}
+```
+
+The wrapper assigns options as element properties, so it works with React 18
+and 19. Use a ref for imperative methods such as `getData()`, `markClean()`,
+`undo()` or `download()`.
+
+## Large documents and performance
+
+- Collapsed subtrees are not materialized until they are expanded.
+- Children are rendered in chunks controlled by `arrayChunkSize`.
 - Row interactions use event delegation instead of per-row listeners.
 - Undo/redo stores inverse operations, not document snapshots.
-- Indentation is a CSS variable, so changing it does not re-render the tree.
+- Indentation is a CSS variable; changing it does not rebuild the tree.
+- Search traverses the model, so it also finds values in collapsed branches.
 
-Large documents should use a numeric `expanded` level. `expanded=true` still
-materializes the whole tree by design.
+Large documents should use a numeric `expanded` level. `expanded=true` expands
+every container and can be expensive; chunking still applies per container.
+
+## Browser support and SSR
+
+- Requires Custom Elements v1 and Shadow DOM.
+- Constructable stylesheets are used when available, with a `<style>` fallback.
+- The ESM/CJS module can be imported in Node/SSR without touching `document`;
+  the custom element is only registered when `customElements` exists.
+- React is an optional peer dependency used only by the React wrapper.
+
+## Bundle size
+
+The ESM build (`dist/esm/index.js`) is approximately **86 KB minified / 25 KB
+gzip** and includes all 78 themes. The standalone themes entry is about
+**16 KB minified / 6.6 KB gzip**; the editor core excluding the palette data is
+roughly **18 KB gzip**.
+
+For comparison, `@andypf/json-viewer` documents a size of about **37.9 KB
+minified / 12.4 KB gzip**. The editor is larger because it adds editing,
+history, dirty state, events and the editor UI.
+
+Measured sizes may change slightly between releases. Run `pnpm build` and
+inspect `dist/` for the exact current values.
 
 ## Development
 
 ```bash
 pnpm install
-pnpm dev        # demo at http://localhost:3300
+pnpm dev          # demo at http://localhost:3300
 pnpm test
-pnpm test:hover # real-browser hover/layout check (uses Chromium)
+pnpm test:coverage # unit tests with coverage thresholds
+pnpm test:hover    # real-browser hover/layout check (Chromium)
+pnpm test:input    # long-string editor width/scroll check (Chromium)
+pnpm theme:audit   # contrast audit for all bundled themes
 pnpm typecheck
 pnpm lint
-pnpm build      # ESM, CJS, IIFE and type declarations in dist/
+pnpm format:check
+pnpm build         # ESM, CJS, IIFE and type declarations in dist/
 ```
 
-`pnpm test:hover` uses a local Chromium build. Set `CHROME_BIN` if it is not
-found automatically.
+`pnpm test:hover` and `pnpm test:input` use a local Chromium build. Set
+`CHROME_BIN` if it is not found automatically. The demo is in
+`demo/index.html` and is bundled with esbuild.
 
-The demo uses `demo/index.html` and is bundled with esbuild.
-
-## Related
-
-- [`@andypf/json-viewer`](https://github.com/andypf/json-viewer) — the read-only
-  viewer with the same themes and visual language.
+The design notes and architecture are in [`docs/concept.md`](docs/concept.md).
 
 ## License
 
 MIT © Andreas Pfau
+
+Related: [`@andypf/json-viewer`](https://github.com/andypf/json-viewer)

@@ -3,12 +3,14 @@ import { History } from "./history"
 import { childPointer, lastSegment, parentPointer } from "./json-pointer"
 import { JsonDocument, uniqueKey, type Operation } from "./model"
 import { Renderer, type RendererCallbacks } from "./renderer/renderer"
-import { themeStyles } from "./themes"
+import { themeForegroundColor, themeStyles } from "./themes"
 import type {
   ChangeOperation,
   ExpandIconType,
   JsonChangeDetail,
+  JsonDirtyDetail,
   JsonEditorOptions,
+  JsonInputDetail,
   JsonSelectionDetail,
   JsonType,
   JsonValue,
@@ -28,6 +30,7 @@ const DEFAULT_OPTIONS: JsonEditorOptions = {
   showSize: true,
   showLink: true,
   showLineBreaks: false,
+  showIndentGuides: true,
   preserveExpanded: false,
   expandEmpty: true,
   copyWithKey: false,
@@ -44,6 +47,7 @@ type BooleanOptionName =
   | "showSize"
   | "showLink"
   | "showLineBreaks"
+  | "showIndentGuides"
   | "preserveExpanded"
   | "expandEmpty"
   | "copyWithKey"
@@ -76,6 +80,7 @@ const OBSERVED_ATTRIBUTES = [
   "show-size",
   "show-link",
   "show-line-breaks",
+  "show-indent-guides",
   "preserve-expanded",
   "expand-empty",
   "copy-with-key",
@@ -102,6 +107,8 @@ export class JsonEditor extends HTMLElementBase {
   #history = new History(DEFAULT_OPTIONS.maxUndoSteps)
   #renderer: Renderer
   #initialData: JsonValue | undefined = undefined
+  #cleanState = 0
+  #dirty = false
   #themeSheet: CSSStyleSheet | null = null
   #themeStyleElement: HTMLStyleElement | null = null
   #themeApplied = false
@@ -130,6 +137,7 @@ export class JsonEditor extends HTMLElementBase {
       onToggle: () => undefined,
       onCommitValue: (pointer, value) => this.#commitValue(pointer, value),
       onCommitKey: (pointer, nextKey) => this.#commitKey(pointer, nextKey),
+      onInput: (pointer, raw, value, valid) => this.#emitInput(pointer, raw, value, valid),
       onAddChild: (pointer) => this.#addChild(pointer),
       onDelete: (pointer) => this.#deletePointer(pointer),
       onDuplicate: (pointer) => this.#duplicate(pointer),
@@ -201,6 +209,9 @@ export class JsonEditor extends HTMLElementBase {
         return
       case "show-line-breaks":
         this.showLineBreaks = value
+        return
+      case "show-indent-guides":
+        this.showIndentGuides = value
         return
       case "preserve-expanded":
         this.preserveExpanded = value
@@ -381,6 +392,14 @@ export class JsonEditor extends HTMLElementBase {
     return this.#options.showLineBreaks
   }
 
+  set showIndentGuides(value: unknown) {
+    this.#setBooleanOption("showIndentGuides", value)
+  }
+
+  get showIndentGuides(): boolean {
+    return this.#options.showIndentGuides
+  }
+
   set preserveExpanded(value: unknown) {
     this.#setBooleanOption("preserveExpanded", value)
   }
@@ -429,6 +448,43 @@ export class JsonEditor extends HTMLElementBase {
     return this.#document.root
   }
 
+  getDataAsText(indent: number = this.#options.indent): string {
+    const spaces = Number.isFinite(indent) ? Math.max(0, Math.floor(indent)) : this.#options.indent
+    return JSON.stringify(this.#document.root, null, spaces) ?? "null"
+  }
+
+  download(filename = "data.json", indent: number = this.#options.indent): void {
+    if (
+      typeof document === "undefined" ||
+      typeof Blob === "undefined" ||
+      typeof URL === "undefined" ||
+      typeof URL.createObjectURL !== "function"
+    ) {
+      this.#warn("download: file downloads are not supported in this environment")
+      return
+    }
+
+    const blob = new Blob([this.getDataAsText(indent)], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = filename
+    link.style.display = "none"
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL?.(url), 0)
+  }
+
+  get isDirty(): boolean {
+    return this.#dirty
+  }
+
+  markClean(): void {
+    this.#cleanState = this.#history.currentState
+    this.#syncDirty()
+  }
+
   setData(value: unknown): void {
     this.#load(value, true)
   }
@@ -439,20 +495,25 @@ export class JsonEditor extends HTMLElementBase {
 
   setValue(pointer: string, value: JsonValue): void {
     if (!this.#isJson(value)) return
-    this.#commitValue(pointer, value)
+    try {
+      this.#commitValue(pointer, cloneJsonValue(value))
+    } catch (error) {
+      this.#warn(`value: ${(error as Error).message}`)
+    }
   }
 
   insert(pointer: string, value: JsonValue): void {
     if (!this.#isJson(value)) return
     try {
+      const inserted = cloneJsonValue(value)
       const parent = parentPointer(pointer)
-      const operation = this.#document.insert(pointer, value)
+      const operation = this.#document.insert(pointer, inserted)
       this.#record(operation)
       this.#renderer.setRoot(this.#document.root)
       this.#renderer.refreshRow(parent)
       this.#renderer.expandTo(operation.pointer)
       this.#renderer.setSelection(operation.pointer, { emit: false })
-      this.#emitChange("insert", operation.pointer, value)
+      this.#emitChange("insert", operation.pointer, inserted)
     } catch (error) {
       this.#warn(`insert: ${(error as Error).message}`)
     }
@@ -475,6 +536,7 @@ export class JsonEditor extends HTMLElementBase {
       this.#renderer.setRoot(this.#document.root)
       this.#renderer.render()
       this.#syncHistoryState()
+      this.#syncDirty()
       this.#emitOperationChange(operation, "undo")
     } catch (error) {
       this.#warn(`undo: ${(error as Error).message}`)
@@ -490,6 +552,7 @@ export class JsonEditor extends HTMLElementBase {
       this.#renderer.setRoot(this.#document.root)
       this.#renderer.render()
       this.#syncHistoryState()
+      this.#syncDirty()
       this.#emitOperationChange(operation, "redo")
     } catch (error) {
       this.#warn(`redo: ${(error as Error).message}`)
@@ -505,17 +568,29 @@ export class JsonEditor extends HTMLElementBase {
   }
 
   expandTo(pointer: string): void {
-    this.#renderer.expandTo(pointer)
+    try {
+      this.#renderer.expandTo(pointer)
+    } catch (error) {
+      this.#warn(`expandTo: ${(error as Error).message}`)
+    }
   }
 
   select(pointer: string): void {
-    this.#renderer.expandTo(pointer)
-    this.#renderer.setSelection(pointer, { focus: true, emit: true })
+    try {
+      this.#renderer.expandTo(pointer)
+      this.#renderer.setSelection(pointer, { focus: true, emit: true })
+    } catch (error) {
+      this.#warn(`select: ${(error as Error).message}`)
+    }
   }
 
   beginEdit(pointer: string): void {
-    this.#renderer.expandTo(pointer)
-    this.#renderer.beginEditValue(pointer)
+    try {
+      this.#renderer.expandTo(pointer)
+      this.#renderer.beginEditValue(pointer)
+    } catch (error) {
+      this.#warn(`beginEdit: ${(error as Error).message}`)
+    }
   }
 
   search(term: string): void {
@@ -552,9 +627,6 @@ export class JsonEditor extends HTMLElementBase {
       const parsed = validateBoolean(value)
       if (this.#options[name] === parsed) return
       this.#options[name] = parsed
-      if (name === "enableUndo" && !parsed) {
-        this.#history.clear()
-      }
       this.#renderer.setOptions(this.#options)
       if (reRender) this.#renderer.render()
       this.#syncHistoryState()
@@ -594,6 +666,9 @@ export class JsonEditor extends HTMLElementBase {
         return
       case "show-line-breaks":
         this.showLineBreaks = DEFAULT_OPTIONS.showLineBreaks
+        return
+      case "show-indent-guides":
+        this.showIndentGuides = DEFAULT_OPTIONS.showIndentGuides
         return
       case "preserve-expanded":
         this.preserveExpanded = DEFAULT_OPTIONS.preserveExpanded
@@ -637,7 +712,7 @@ export class JsonEditor extends HTMLElementBase {
         }
       }
 
-      const css = themeStyles(resolved)
+      const css = `${themeStyles(resolved)}:host{--je-fg:${themeForegroundColor(resolved)};}`
       if (this.#themeSheet) {
         this.#themeSheet.replaceSync(css)
       } else if (this.#themeStyleElement) {
@@ -656,32 +731,36 @@ export class JsonEditor extends HTMLElementBase {
       this.#initialData = undefined
       this.#hasData = false
       if (resetHistory) this.#history.clear()
+      this.#cleanState = this.#history.currentState
       this.#renderer.setRoot(undefined)
       this.#renderer.setData(undefined, this.#options.preserveExpanded)
       this.#syncHistoryState()
+      this.#syncDirty()
       return
     }
 
-    let parsed: JsonValue
+    let documentValue: JsonValue
     try {
-      parsed = this.#parseData(value)
+      const parsed = this.#parseData(value)
       assertJsonValue(parsed)
+      if (this.#hasData && JSON.stringify(parsed) === JSON.stringify(this.#document.root)) {
+        return
+      }
+      documentValue = typeof value === "string" ? parsed : cloneJsonValue(parsed)
+      this.#initialData = cloneJsonValue(documentValue)
     } catch (error) {
       this.#warn(`data: ${(error as Error).message}`)
       return
     }
 
-    if (this.#hasData && JSON.stringify(parsed) === JSON.stringify(this.#document.root)) {
-      return
-    }
-
-    this.#document = new JsonDocument(parsed)
-    this.#initialData = cloneJsonValue(parsed)
+    this.#document = new JsonDocument(documentValue)
     if (resetHistory) this.#history.clear()
+    this.#cleanState = this.#history.currentState
     this.#hasData = true
-    this.#renderer.setRoot(parsed)
-    this.#renderer.setData(parsed, this.#options.preserveExpanded)
+    this.#renderer.setRoot(documentValue)
+    this.#renderer.setData(documentValue, this.#options.preserveExpanded)
     this.#syncHistoryState()
+    this.#syncDirty()
   }
 
   #parseData(value: unknown): JsonValue {
@@ -709,14 +788,21 @@ export class JsonEditor extends HTMLElementBase {
   }
 
   #record(operation: Operation): void {
-    if (this.#options.enableUndo) {
-      this.#history.push(operation)
-    }
+    this.#history.push(operation)
     this.#syncHistoryState()
+    this.#syncDirty()
   }
 
   #syncHistoryState(): void {
-    this.#renderer.setHistoryState(this.#history.canUndo, this.#history.canRedo)
+    const allowHistory = this.#options.enableUndo && !this.#options.readonly
+    this.#renderer.setHistoryState(allowHistory && this.#history.canUndo, allowHistory && this.#history.canRedo)
+  }
+
+  #syncDirty(): void {
+    const dirty = this.#history.currentState !== this.#cleanState
+    if (dirty === this.#dirty) return
+    this.#dirty = dirty
+    this.#emitDirty(dirty)
   }
 
   #warn(message: string): void {
@@ -729,6 +815,11 @@ export class JsonEditor extends HTMLElementBase {
 
   #commitValue(pointer: string, value: JsonValue): void {
     try {
+      const previous = this.#document.get(pointer)
+      if (Object.is(previous, value)) {
+        this.#renderer.setSelection(pointer, { emit: false })
+        return
+      }
       const operation = this.#document.set(pointer, value)
       this.#record(operation)
       this.#renderer.setRoot(this.#document.root)
@@ -747,6 +838,7 @@ export class JsonEditor extends HTMLElementBase {
     }
 
     try {
+      if (lastSegment(pointer) === nextKey) return
       const parent = parentPointer(pointer)
       const value = this.#document.get(pointer)
       const operation = this.#document.rename(pointer, nextKey)
@@ -869,9 +961,11 @@ export class JsonEditor extends HTMLElementBase {
     const initial = this.#initialData === undefined ? undefined : cloneJsonValue(this.#initialData)
     this.#document = new JsonDocument(initial ?? null)
     this.#history.clear()
+    this.#cleanState = this.#history.currentState
     this.#renderer.setRoot(initial)
     this.#renderer.setData(initial, this.#options.preserveExpanded)
     this.#syncHistoryState()
+    this.#syncDirty()
     this.#emitChange("reset", "", this.#document.root)
   }
 
@@ -899,6 +993,17 @@ export class JsonEditor extends HTMLElementBase {
       value = undefined
     }
     this.#emitChange(type, pointer, value)
+  }
+
+  #emitInput(pointer: string, raw: string, value: JsonValue | undefined, valid: boolean): void {
+    const detail: JsonInputDetail = { pointer, raw, valid }
+    if (value !== undefined) detail.value = value
+    this.dispatchEvent(new CustomEvent<JsonInputDetail>("json-input", { detail, bubbles: true, composed: true }))
+  }
+
+  #emitDirty(dirty: boolean): void {
+    const detail: JsonDirtyDetail = { dirty }
+    this.dispatchEvent(new CustomEvent<JsonDirtyDetail>("json-dirty", { detail, bubbles: true, composed: true }))
   }
 
   #emitSelection(pointer: string | null): void {

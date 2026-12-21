@@ -45,6 +45,30 @@ describe("JsonDocument", () => {
     expect(Object.keys(document.root as object)).toEqual(["a", "b", "c"])
   })
 
+  it("does not pollute prototypes when inserting or renaming __proto__", () => {
+    const inserted = new JsonDocument({})
+    inserted.insert("/__proto__", { polluted: true })
+    expect(Object.getPrototypeOf(inserted.root)).toBe(Object.prototype)
+    expect(Object.prototype.hasOwnProperty.call(inserted.root, "__proto__")).toBe(true)
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined()
+
+    const renamed = new JsonDocument({ a: 1 })
+    renamed.rename("/a", "__proto__")
+    expect(Object.getPrototypeOf(renamed.root)).toBe(Object.prototype)
+    expect(Object.prototype.hasOwnProperty.call(renamed.root, "__proto__")).toBe(true)
+    expect((renamed.root as Record<string, unknown>).__proto__).toBe(1)
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined()
+  })
+
+  it("restores __proto__ keys without changing the prototype", () => {
+    const document = new JsonDocument(JSON.parse('{"__proto__":1,"a":2}'))
+    const operation = document.delete("/a")
+    document.revert(operation)
+    expect(Object.getPrototypeOf(document.root)).toBe(Object.prototype)
+    expect(Object.prototype.hasOwnProperty.call(document.root, "__proto__")).toBe(true)
+    expect(Object.keys(document.root as object)).toEqual(["__proto__", "a"])
+  })
+
   it("renames keys while preserving object order", () => {
     const document = new JsonDocument({ a: 1, b: 2, c: 3 })
     const operation = document.rename("/b", "middle")
@@ -119,5 +143,35 @@ describe("History", () => {
     history.clear()
     expect(history.canUndo).toBe(false)
     expect(history.canRedo).toBe(false)
+  })
+
+  it("tracks stable state ids across undo, redo and branches", () => {
+    const history = new History(10)
+    const first = { kind: "set" as const, pointer: "/a", value: 1, previous: 0 }
+    const second = { kind: "set" as const, pointer: "/a", value: 2, previous: 1 }
+    const branch = { kind: "set" as const, pointer: "/a", value: 3, previous: 2 }
+
+    expect(history.currentState).toBe(0)
+    history.push(first)
+    const firstState = history.currentState
+    history.push(second)
+    const secondState = history.currentState
+    expect(secondState).not.toBe(firstState)
+
+    history.undo()
+    expect(history.currentState).toBe(firstState)
+    history.undo()
+    expect(history.currentState).toBe(0)
+    history.redo()
+    expect(history.currentState).toBe(firstState)
+    history.redo()
+    expect(history.currentState).toBe(secondState)
+
+    history.undo()
+    history.push(branch)
+    expect(history.currentState).not.toBe(secondState)
+    expect(history.canRedo).toBe(false)
+    history.undo()
+    expect(history.currentState).toBe(firstState)
   })
 })

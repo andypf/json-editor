@@ -27,6 +27,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm format:check
-      - run: pnpm test
+      - run: pnpm test:coverage
       - run: pnpm test:hover
+      - run: pnpm test:input
+      - run: pnpm theme:audit
       - run: pnpm build

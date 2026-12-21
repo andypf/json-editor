@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #f4f4f5;
+        font-family: system-ui, sans-serif;
+      }
+      .panel {
+        width: 560px;
+        padding: 16px;
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+      }
+      andypf-json-editor {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <andypf-json-editor id="editor"></andypf-json-editor>
+    </div>
+    <script src="../../dist/iife/index.js"></script>
+    <script>
+      const editor = document.getElementById("editor")
+      editor.data = {
+        name: "Andreas",
+        long: "b,y,bcx,byx,mcbycxbm,cmbyx,bc,mybc,by,xmcb,byx,mcb,mybcm,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb,byx,mcb",
+        multiline: "line1\nline2\nline3",
+        nested: { a: 1 },
+      }
+      editor.expanded = true
+    </script>
+  </body>
+</html>

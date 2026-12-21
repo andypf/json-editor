@@ -1,11 +1,13 @@
 export { JsonEditor } from "./component"
-export { availableThemes, themeStyles } from "./themes"
+export { availableThemes, themeForegroundColor, themeStyles } from "./themes"
 export type {
   ChangeOperation,
   DisplayType,
   ExpandIconType,
   JsonChangeDetail,
+  JsonDirtyDetail,
   JsonEditorOptions,
+  JsonInputDetail,
   JsonObject,
   JsonPrimitive,
   JsonSelectionDetail,

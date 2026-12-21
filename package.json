@@ -1,6 +1,6 @@
 {
   "name": "@andypf/json-editor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A fast, embeddable JSON editor built with Web Components",
   "type": "module",
   "main": "./dist/cjs/index.cjs",
@@ -59,11 +59,14 @@
     "dev": "node esbuild.config.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "test:hover": "node esbuild.config.mjs && node scripts/test-hover.mjs",
+    "test:input": "pnpm build && node scripts/test-input.mjs",
+    "theme:audit": "pnpm build && node scripts/audit-themes.mjs",
     "lint": "eslint .",
-    "format": "prettier --write \"{src,tests,demo,docs}/**/*.{ts,tsx,css,md,html}\" \"*.md\" \"*.json\"",
-    "format:check": "prettier --check \"{src,tests,demo,docs}/**/*.{ts,tsx,css,md,html}\" \"*.md\" \"*.json\""
+    "format": "prettier --write \"{src,tests,demo,docs,scripts}/**/*.{ts,tsx,css,md,html,mjs}\" \"*.mjs\" \"*.md\" \"*.json\"",
+    "format:check": "prettier --check \"{src,tests,demo,docs,scripts}/**/*.{ts,tsx,css,md,html,mjs}\" \"*.mjs\" \"*.md\" \"*.json\""
   },
   "author": "Andreas Pfau",
   "license": "MIT",
@@ -92,6 +95,7 @@
     "@eslint/js": "^10.0.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",

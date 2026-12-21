@@ -27,6 +27,7 @@ export interface JsonEditorOptions {
   showSize: boolean
   showLink: boolean
   showLineBreaks: boolean
+  showIndentGuides: boolean
   preserveExpanded: boolean
   expandEmpty: boolean
   copyWithKey: boolean
@@ -49,6 +50,17 @@ export interface JsonChangeDetail {
 export interface JsonSelectionDetail {
   pointer: string | null
   value: JsonValue | null
+}
+
+export interface JsonInputDetail {
+  pointer: string
+  raw: string
+  value?: JsonValue
+  valid: boolean
+}
+
+export interface JsonDirtyDetail {
+  dirty: boolean
 }
 
 export interface JsonHistoryDetail {

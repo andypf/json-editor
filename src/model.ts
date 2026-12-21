@@ -32,6 +32,15 @@ export type RenameOperation = {
 
 export type Operation = SetOperation | InsertOperation | DeleteOperation | RenameOperation
 
+function defineValue(target: JsonObject, key: string, value: JsonValue): void {
+  Object.defineProperty(target, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  })
+}
+
 /**
  * Mutable JSON document addressed by JSON Pointer.
  *
@@ -74,7 +83,7 @@ export class JsonDocument {
       if (Object.prototype.hasOwnProperty.call(parent, key)) {
         throw new Error(`Key "${key}" already exists`)
       }
-      parent[key] = value
+      defineValue(parent, key, value)
       return { kind: "insert", pointer, value }
     }
 
@@ -170,7 +179,7 @@ export class JsonDocument {
       if (!Object.prototype.hasOwnProperty.call(parent, key)) {
         throw new Error(`Key "${key}" does not exist`)
       }
-      parent[key] = value
+      defineValue(parent, key, value)
       return
     }
 
@@ -195,7 +204,7 @@ export class JsonDocument {
         throw new Error(`Key "${key}" already exists`)
       }
       if (index === undefined || index >= Object.keys(parent).length) {
-        parent[key] = value
+        defineValue(parent, key, value)
         return
       }
       this.#insertObjectKeyAt(parent, key, value, index)
@@ -212,7 +221,7 @@ export class JsonDocument {
       delete parent[existingKey]
     }
     for (const [entryKey, entryValue] of entries) {
-      parent[entryKey] = entryValue
+      defineValue(parent, entryKey, entryValue)
     }
   }
 
@@ -260,7 +269,7 @@ export class JsonDocument {
       delete parent[key]
     }
     for (const [key, value] of entries) {
-      parent[key === previousKey ? nextKey : key] = value
+      defineValue(parent, key === previousKey ? nextKey : key, value)
     }
   }
 }

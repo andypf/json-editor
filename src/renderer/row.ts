@@ -23,6 +23,7 @@ export interface RowView {
   expandIcon: HTMLElement | null
   itemsSize: HTMLElement | null
   keyValueWrapper: HTMLElement
+  childrenContainer: HTMLDivElement
   rowClosing: HTMLElement | null
   loadMore: HTMLElement | null
   children: RowView[]
@@ -45,17 +46,56 @@ function span(className: string, text?: string): HTMLSpanElement {
   return element
 }
 
-function actionButton(action: string, label: string, iconContent: string): HTMLButtonElement {
+const SVG_NS = "http://www.w3.org/2000/svg"
+
+function strokeIcon(paths: readonly string[]): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg")
+  svg.setAttribute("viewBox", "0 0 24 24")
+  svg.setAttribute("width", "16")
+  svg.setAttribute("height", "16")
+  svg.setAttribute("fill", "none")
+  svg.setAttribute("stroke", "currentColor")
+  svg.setAttribute("stroke-width", "1.8")
+  svg.setAttribute("stroke-linecap", "round")
+  svg.setAttribute("stroke-linejoin", "round")
+  svg.setAttribute("aria-hidden", "true")
+  for (const definition of paths) {
+    const path = document.createElementNS(SVG_NS, "path")
+    path.setAttribute("d", definition)
+    svg.appendChild(path)
+  }
+  return svg
+}
+
+function moreIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg")
+  svg.setAttribute("viewBox", "0 0 24 24")
+  svg.setAttribute("width", "16")
+  svg.setAttribute("height", "16")
+  svg.setAttribute("fill", "currentColor")
+  svg.setAttribute("stroke", "none")
+  svg.setAttribute("aria-hidden", "true")
+  for (const cx of [5, 12, 19]) {
+    const circle = document.createElementNS(SVG_NS, "circle")
+    circle.setAttribute("cx", String(cx))
+    circle.setAttribute("cy", "12")
+    circle.setAttribute("r", "2")
+    svg.appendChild(circle)
+  }
+  return svg
+}
+
+function actionButton(action: string, label: string, icon: "add" | "more"): HTMLButtonElement {
   const button = document.createElement("button")
   button.type = "button"
   button.className = "icon-wrapper row-action"
   button.dataset.action = action
   button.title = label
   button.setAttribute("aria-label", label)
-  if (iconContent === "plus") {
-    button.appendChild(span("icon plus"))
+  if (icon === "add") {
+    button.appendChild(strokeIcon(["M12 5v14", "M5 12h14"]))
   } else {
-    button.textContent = iconContent
+    button.appendChild(moreIcon())
   }
   return button
 }
@@ -95,6 +135,11 @@ export function createRow(input: CreateRowInput): RowView {
   const wrapper = document.createElement("span")
   wrapper.className = "key-value-wrapper"
   element.appendChild(wrapper)
+
+  const childrenContainer = document.createElement("div")
+  childrenContainer.className = "children"
+  childrenContainer.setAttribute("role", "group")
+  element.appendChild(childrenContainer)
 
   let expandIcon: HTMLElement | null = null
   if (hasChildren) {
@@ -163,17 +208,23 @@ export function createRow(input: CreateRowInput): RowView {
   const actions = document.createElement("span")
   actions.className = "row-actions"
   if (hasChildren) {
-    actions.appendChild(actionButton("add", type === "array" ? "Add item" : "Add property", "plus"))
+    actions.appendChild(actionButton("add", type === "array" ? "Add item" : "Add property", "add"))
   }
-  actions.appendChild(actionButton("menu", "Actions", "\u22ef"))
+  actions.appendChild(actionButton("menu", "Actions", "more"))
   wrapper.appendChild(actions)
 
-  const copyWrapper = document.createElement("span")
+  const copyWrapper = document.createElement("button")
+  copyWrapper.type = "button"
   copyWrapper.className = "icon-wrapper copy-wrapper"
   copyWrapper.dataset.action = "copy"
   copyWrapper.title = "Copy value"
   copyWrapper.setAttribute("aria-label", "Copy value")
-  copyWrapper.appendChild(span("icon copy"))
+  copyWrapper.appendChild(
+    strokeIcon([
+      "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2Z",
+      "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
+    ])
+  )
   wrapper.appendChild(copyWrapper)
 
   return {
@@ -198,6 +249,7 @@ export function createRow(input: CreateRowInput): RowView {
     expandIcon,
     itemsSize,
     keyValueWrapper: wrapper,
+    childrenContainer,
     rowClosing: null,
     loadMore: null,
     children: [],

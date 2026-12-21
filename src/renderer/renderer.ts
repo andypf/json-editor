@@ -1,6 +1,6 @@
 import { childPointer, getAt, parentPointer, parsePointer } from "../json-pointer"
 import type { JsonEditorOptions, JsonType, JsonValue, SearchMatch } from "../types"
-import { displayTypeOf, isContainer, isJsonObject, jsonTypeOf, parseJsonNumber } from "../value"
+import { displayTypeOf, isContainer, isJsonObject, isUrl, jsonTypeOf, parseJsonNumber } from "../value"
 import { createRow, formatValue, type RowView } from "./row"
 import { Toolbar } from "./toolbar"
 
@@ -9,6 +9,7 @@ export interface RendererCallbacks {
   onToggle: (pointer: string, expanded: boolean) => void
   onCommitValue: (pointer: string, value: JsonValue) => void
   onCommitKey: (pointer: string, nextKey: string) => void
+  onInput: (pointer: string, raw: string, value: JsonValue | undefined, valid: boolean) => void
   onAddChild: (pointer: string) => void
   onDelete: (pointer: string) => void
   onDuplicate: (pointer: string) => void
@@ -132,10 +133,12 @@ export class Renderer {
     this.#content.replaceChildren()
 
     if (this.#root === undefined) {
+      this.#selected = null
       const empty = document.createElement("div")
       empty.className = "empty-state"
       empty.textContent = "No JSON data"
       this.#content.appendChild(empty)
+      this.#syncToolbar()
       return
     }
 
@@ -170,6 +173,8 @@ export class Renderer {
     if (this.#searchTerm) {
       this.search(this.#searchTerm, false)
     }
+
+    this.#syncToolbar()
   }
 
   refreshRow(pointer: string): void {
@@ -207,20 +212,26 @@ export class Renderer {
     if (this.#searchTerm) {
       this.search(this.#searchTerm, false)
     }
+
+    this.#syncToolbar()
   }
 
   updateLeafRow(pointer: string): void {
     if (this.#root === undefined) return
     const row = this.#rows.get(pointer)
-    if (!row) return
+    if (!row) {
+      if (this.#searchTerm) this.search(this.#searchTerm, false)
+      return
+    }
     const value = getAt(this.#root, pointer)
-    if (isContainer(value)) {
+    const nextType = jsonTypeOf(value)
+    if (isContainer(value) || row.type !== nextType || isUrl(row.value) !== isUrl(value)) {
       this.refreshRow(pointer)
       return
     }
 
     row.value = value
-    row.type = jsonTypeOf(value)
+    row.type = nextType
     const displayType = displayTypeOf(value)
     if (row.valueWrapper) {
       row.valueWrapper.className = `value ${displayType}`
@@ -230,6 +241,10 @@ export class Renderer {
     }
     if (row.typeElement) {
       row.typeElement.textContent = displayType
+    }
+
+    if (this.#searchTerm) {
+      this.search(this.#searchTerm, false)
     }
   }
 
@@ -305,7 +320,11 @@ export class Renderer {
     input.addEventListener("input", this.#handleEditInput)
     this.#adjustInputSize(input)
     input.focus()
-    input.select()
+    if (input instanceof HTMLTextAreaElement && input.value.length > 80) {
+      input.setSelectionRange(input.value.length, input.value.length)
+    } else {
+      input.select()
+    }
   }
 
   beginEditKey(pointer: string): void {
@@ -348,6 +367,7 @@ export class Renderer {
 
   search(term: string, scroll = true): void {
     this.#searchTerm = term.trim()
+    this.#toolbar?.setSearchTerm(term)
     this.#clearHighlights()
 
     if (!this.#searchTerm) {
@@ -375,7 +395,11 @@ export class Renderer {
 
   navigateSearch(direction: 1 | -1): void {
     if (this.#searchMatches.length === 0) return
-    this.#currentMatch = (this.#currentMatch + direction + this.#searchMatches.length) % this.#searchMatches.length
+    if (this.#currentMatch < 0) {
+      this.#currentMatch = direction > 0 ? 0 : this.#searchMatches.length - 1
+    } else {
+      this.#currentMatch = (this.#currentMatch + direction + this.#searchMatches.length) % this.#searchMatches.length
+    }
     this.#updateCurrentMatch(true)
     this.#toolbar?.setSearchInfo({
       current: this.#currentMatch,
@@ -399,6 +423,7 @@ export class Renderer {
     this.#container.classList.toggle("show-copy", options.showCopy)
     this.#container.classList.toggle("show-link", options.showLink)
     this.#container.classList.toggle("show-line-breaks", options.showLineBreaks)
+    this.#container.classList.toggle("hide-indent-guides", !options.showIndentGuides)
     this.#container.classList.toggle("readonly", options.readonly)
     this.#container.classList.remove("expand-icon-arrow", "expand-icon-square", "expand-icon-circle")
     this.#container.classList.add(`expand-icon-${options.expandIconType}`)
@@ -430,6 +455,7 @@ export class Renderer {
           showDetails: this.#options.showDataTypes || this.#options.showSize,
           canUndo: this.#canUndo,
           canRedo: this.#canRedo,
+          readonly: this.#options.readonly,
         },
         {
           onUndo: this.#callbacks.onUndo,
@@ -451,11 +477,26 @@ export class Renderer {
       showDetails: this.#options.showDataTypes || this.#options.showSize,
       canUndo: this.#canUndo,
       canRedo: this.#canRedo,
+      readonly: this.#options.readonly,
+    })
+    this.#toolbar.setSearchTerm(this.#searchTerm)
+    this.#toolbar.setSearchInfo({
+      current: this.#currentMatch,
+      total: this.#searchMatches.length,
     })
   }
 
   #numericExpanded(): number {
-    return typeof this.#options.expanded === "number" ? this.#options.expanded : this.#options.expanded ? 9999 : 0
+    if (typeof this.#options.expanded === "number") return this.#options.expanded
+    return this.#options.expanded ? this.#maxLevel() : 0
+  }
+
+  #maxLevel(): number {
+    let maximum = 0
+    for (const row of this.#rows.values()) {
+      maximum = Math.max(maximum, row.level)
+    }
+    return maximum
   }
 
   // -------------------------------------------------------------------------
@@ -522,8 +563,7 @@ export class Renderer {
   }
 
   #insertChild(row: RowView, element: HTMLElement): void {
-    const anchor = row.loadMore ?? row.rowClosing
-    row.element.insertBefore(element, anchor)
+    row.childrenContainer.insertBefore(element, row.loadMore)
   }
 
   #syncTail(row: RowView): void {
@@ -547,7 +587,7 @@ export class Renderer {
       if (button) {
         button.textContent = `Show ${Math.min(this.#chunkSize(), remaining)} more of ${total}`
       }
-      row.element.appendChild(row.loadMore)
+      row.childrenContainer.appendChild(row.loadMore)
     } else if (row.loadMore) {
       row.loadMore.remove()
       row.loadMore = null
@@ -612,17 +652,8 @@ export class Renderer {
   #setExpandedDeep(row: RowView, expanded: boolean): void {
     this.#explicitExpanded.set(row.pointer, expanded)
     this.#applyExpanded(row, expanded, false)
-    if (expanded) {
-      for (const child of [...row.children]) {
-        if (child.hasChildren) this.#setExpandedDeep(child, true)
-      }
-    } else {
-      for (const child of row.children) {
-        if (child.hasChildren) {
-          this.#explicitExpanded.set(child.pointer, false)
-          this.#applyExpanded(child, false, false)
-        }
-      }
+    for (const child of [...row.children]) {
+      if (child.hasChildren) this.#setExpandedDeep(child, expanded)
     }
   }
 
@@ -692,7 +723,7 @@ export class Renderer {
     const next = rows[index + delta]
     if (!next) return
     this.setSelection(next.pointer, { focus: true })
-    if (startEditing && !next.hasChildren) {
+    if (startEditing && !next.hasChildren && (next.type === "string" || next.type === "number")) {
       this.beginEditValue(next.pointer)
     }
   }
@@ -823,6 +854,7 @@ export class Renderer {
       } else if (action === "copy") {
         void this.#copyRow(row)
       } else if (action === "menu" && actionElement) {
+        this.setSelection(row.pointer, { focus: true })
         this.#openMenu(row, actionElement)
       }
       return
@@ -830,13 +862,18 @@ export class Renderer {
 
     if (target.closest('[data-role="type"]')) {
       this.setSelection(row.pointer, { focus: true })
-      this.#openTypeMenu(row, target)
+      if (!this.#options.readonly) this.#openTypeMenu(row, target)
       return
     }
 
     if (target.closest('[data-role="value"]')) {
+      const wasSelected = this.#selected === row.pointer
       this.setSelection(row.pointer, { focus: true })
-      if (!this.#options.readonly) this.beginEditValue(row.pointer)
+      if (!this.#options.readonly) {
+        // A boolean should not change on the first click that only selects it.
+        if (row.type === "boolean" && !wasSelected) return
+        this.beginEditValue(row.pointer)
+      }
       return
     }
 
@@ -859,16 +896,20 @@ export class Renderer {
     }
     if (target.closest('[data-role="value"]')) {
       event.preventDefault()
-      this.beginEditValue(row.pointer)
+      // Boolean/null values are handled by the click flow; do not toggle twice.
+      if (row.type !== "boolean" && row.type !== "null") {
+        this.beginEditValue(row.pointer)
+      }
       return
     }
-    if (row.hasChildren && !target.closest("button, a")) {
+    if (row.hasChildren && !target.closest("button, a, [data-action], .expand, .ellipsis")) {
       event.preventDefault()
       this.#toggle(row)
     }
   }
 
   #openTypeMenu(row: RowView, anchor: Element): void {
+    if (this.#options.readonly) return
     this.#openMenu(row, anchor, true)
   }
 
@@ -1045,7 +1086,7 @@ export class Renderer {
     const input = multiline ? document.createElement("textarea") : document.createElement("input")
     if (input instanceof HTMLTextAreaElement) {
       input.rows = 1
-      input.wrap = "off"
+      input.wrap = "soft"
     } else {
       input.type = "text"
     }
@@ -1060,14 +1101,19 @@ export class Renderer {
 
   #adjustInputSize(input: HTMLInputElement | HTMLTextAreaElement): void {
     if (input.tagName === "TEXTAREA") {
-      const longestLine = input.value.split("\n").reduce((longest, line) => Math.max(longest, line.length), 0)
-      input.style.width = `${Math.min(80, Math.max(8, longestLine + 1))}ch`
-      input.style.height = "auto"
-      const height = (input as HTMLTextAreaElement).scrollHeight
-      if (height > 0) input.style.height = `${Math.min(height, 220)}px`
+      const textarea = input as HTMLTextAreaElement
+      const longestLine = textarea.value.split("\n").reduce((longest, line) => Math.max(longest, line.length), 0)
+      textarea.style.width = `min(${Math.min(60, Math.max(8, longestLine + 1))}ch, 100%)`
+      textarea.style.height = "auto"
+      const height = textarea.scrollHeight
+      if (height > 0) {
+        const maximum = 220
+        textarea.style.height = `${Math.min(height, maximum)}px`
+        textarea.style.overflowY = height > maximum ? "auto" : "hidden"
+      }
       return
     }
-    input.style.width = `${Math.max(4, input.value.length + 1)}ch`
+    input.style.width = `min(${Math.max(4, input.value.length + 1)}ch, 100%)`
   }
 
   #handleEditInput = (): void => {
@@ -1081,12 +1127,20 @@ export class Renderer {
       state.error = null
     }
     state.row.element.classList.remove("invalid")
+
+    if (state.mode === "value") {
+      const result = this.#parseValue(state.row, state.input.value)
+      this.#callbacks.onInput(state.row.pointer, state.input.value, result.ok ? result.value : undefined, result.ok)
+    }
   }
 
   #handleEditKeyDown = (event: Event): void => {
     const state = this.#editing
     if (!state) return
     const keyboardEvent = event as KeyboardEvent
+
+    // Do not commit while an IME composition is active.
+    if (keyboardEvent.isComposing) return
 
     if (keyboardEvent.key === "Enter") {
       // Shift+Enter inserts a line break in multiline string values.
@@ -1099,7 +1153,9 @@ export class Renderer {
     if (keyboardEvent.key === "Escape") {
       keyboardEvent.preventDefault()
       keyboardEvent.stopPropagation()
+      const pointer = state.row.pointer
       this.#cancelEdit()
+      this.setSelection(pointer, { focus: true, emit: false })
       return
     }
     if (keyboardEvent.key === "Tab") {
@@ -1108,6 +1164,8 @@ export class Renderer {
       const pointer = state.row.pointer
       const direction = keyboardEvent.shiftKey ? -1 : 1
       this.#commitEdit()
+      // Stay in the field when validation failed.
+      if (this.#editing) return
       if (state.mode === "value") {
         this.#focusRelative(pointer, direction, true)
       }

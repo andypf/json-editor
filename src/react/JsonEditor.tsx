@@ -1,9 +1,20 @@
 import * as React from "react"
 import "../component"
 import type { JsonEditor as JsonEditorElement } from "../component"
-import type { ExpandIconType, JsonChangeDetail, JsonSelectionDetail, JsonValue, ThemeDefinition } from "../types"
+import type {
+  ExpandIconType,
+  JsonChangeDetail,
+  JsonDirtyDetail,
+  JsonInputDetail,
+  JsonSelectionDetail,
+  JsonValue,
+  ThemeDefinition,
+} from "../types"
 
-export interface JsonEditorProps extends Omit<React.HTMLAttributes<JsonEditorElement>, "data" | "onChange"> {
+export interface JsonEditorProps extends Omit<
+  React.HTMLAttributes<JsonEditorElement>,
+  "data" | "onChange" | "onInput"
+> {
   data?: JsonValue | string
   indent?: number
   expanded?: boolean | number
@@ -15,6 +26,7 @@ export interface JsonEditorProps extends Omit<React.HTMLAttributes<JsonEditorEle
   showSize?: boolean
   showLink?: boolean
   showLineBreaks?: boolean
+  showIndentGuides?: boolean
   preserveExpanded?: boolean
   expandEmpty?: boolean
   copyWithKey?: boolean
@@ -23,6 +35,8 @@ export interface JsonEditorProps extends Omit<React.HTMLAttributes<JsonEditorEle
   maxUndoSteps?: number
   arrayChunkSize?: number
   onChange?: (detail: JsonChangeDetail) => void
+  onInput?: (detail: JsonInputDetail) => void
+  onDirty?: (detail: JsonDirtyDetail) => void
   onSelection?: (detail: JsonSelectionDetail) => void
 }
 
@@ -45,6 +59,7 @@ const JsonEditor = React.forwardRef<JsonEditorElement, JsonEditorProps>(function
     showSize,
     showLink,
     showLineBreaks,
+    showIndentGuides,
     preserveExpanded,
     expandEmpty,
     copyWithKey,
@@ -53,6 +68,8 @@ const JsonEditor = React.forwardRef<JsonEditorElement, JsonEditorProps>(function
     maxUndoSteps,
     arrayChunkSize,
     onChange,
+    onInput,
+    onDirty,
     onSelection,
     ...elementProps
   } = props
@@ -74,6 +91,7 @@ const JsonEditor = React.forwardRef<JsonEditorElement, JsonEditorProps>(function
     element.showSize = showSize ?? true
     element.showLink = showLink ?? true
     element.showLineBreaks = showLineBreaks ?? false
+    element.showIndentGuides = showIndentGuides ?? true
     element.preserveExpanded = preserveExpanded ?? false
     element.expandEmpty = expandEmpty ?? true
     element.copyWithKey = copyWithKey ?? false
@@ -92,6 +110,7 @@ const JsonEditor = React.forwardRef<JsonEditorElement, JsonEditorProps>(function
     showSize,
     showLink,
     showLineBreaks,
+    showIndentGuides,
     preserveExpanded,
     expandEmpty,
     copyWithKey,
@@ -116,6 +135,26 @@ const JsonEditor = React.forwardRef<JsonEditorElement, JsonEditorProps>(function
     element.addEventListener("json-change", handler)
     return () => element.removeEventListener("json-change", handler)
   }, [onChange])
+
+  React.useEffect(() => {
+    const element = elementRef.current
+    if (!element || !onInput) return
+    const handler = (event: Event): void => {
+      onInput((event as CustomEvent<JsonInputDetail>).detail)
+    }
+    element.addEventListener("json-input", handler)
+    return () => element.removeEventListener("json-input", handler)
+  }, [onInput])
+
+  React.useEffect(() => {
+    const element = elementRef.current
+    if (!element || !onDirty) return
+    const handler = (event: Event): void => {
+      onDirty((event as CustomEvent<JsonDirtyDetail>).detail)
+    }
+    element.addEventListener("json-dirty", handler)
+    return () => element.removeEventListener("json-dirty", handler)
+  }, [onDirty])
 
   React.useEffect(() => {
     const element = elementRef.current

@@ -160,13 +160,17 @@ properties.
 
 Properties: `data`, `indent`, `expanded`, `theme`, `showDataTypes`,
 `showToolbar`, `expandIconType`, `showCopy`, `showSize`, `showLink`,
-`showLineBreaks`, `preserveExpanded`, `expandEmpty`, `copyWithKey`, `readonly`,
-`enableUndo`, `maxUndoSteps`, `arrayChunkSize`.
+`showLineBreaks`, `showIndentGuides`, `preserveExpanded`, `expandEmpty`,
+`copyWithKey`, `readonly`, `enableUndo`, `maxUndoSteps`, `arrayChunkSize`.
 
 Methods:
 
 ```js
 getData()
+getDataAsText(indent)
+download(filename, indent)
+isDirty
+markClean()
 setData(value)
 getValue(pointer)
 setValue(pointer, value)
@@ -187,9 +191,11 @@ clearSearch()
 Events:
 
 - `json-change` with `{ operation, pointer, value?, previous?, data }`
+- `json-input` with `{ pointer, raw, value?, valid }`
+- `json-dirty` with `{ dirty }`
 - `json-selection` with `{ pointer, value }`
 
-Both bubble and are composed.
+All events bubble and are composed.
 
 ## 5. Interaction design
 
@@ -222,6 +228,11 @@ The editor should feel like the viewer:
 - Same toolbar visual language, extended with undo/redo.
 - Same option names and kebab-case attributes.
 
+Indent guides are a single continuous border on a dedicated `.children`
+container per level, aligned with the center of the expand icon. They can be
+disabled with `showIndentGuides` (`show-indent-guides`). Closing brackets are
+muted so they do not compete with the structural guides.
+
 The editor intentionally adds selection highlighting, editable inputs, row
 actions and a context menu. Those use the existing theme variables, so every
 viewer theme works unchanged.
@@ -233,6 +244,34 @@ on the viewer and keeps the editor installable on its own. Once both packages
 are stable, the palettes can move into `@andypf/json-themes` without changing
 the public API.
 
+### Icon contrast and toolbar
+
+The viewer uses the accent color (`base0D`) for icons on a `base01` button
+surface. An audit of the bundled palettes shows that this combination is below
+the 3:1 WCAG threshold for non-text UI in 24 of 78 themes (`base0E` adds more
+failures; 33 themes fail when both accents are considered). In `default-light`
+the contrast is only 1.95:1, and `macintosh` drops to 1.04:1.
+
+The editor therefore:
+
+- Uses **ghost toolbar buttons**: no permanent filled tile, a 28px hit area and
+  a subtle hover surface. This keeps the toolbar compact and lets the tree
+  remain the visual focus.
+- Uses `themeForegroundColor()` to pick the highest-contrast of `base07`,
+  `base06` and `base05` against `base00`, exposed as `--je-fg`.
+- Uses `--je-fg` for icons, keys, punctuation, menus and other UI chrome. Syntax
+  highlighting still uses the theme's syntax colors.
+- Uses a light 1px toolbar separator and grouped controls instead of a row of
+  independent button tiles.
+
+Result: the chosen UI foreground is at least 4.5:1 against the background in
+all 78 bundled themes. The audit is reproducible with `pnpm theme:audit`; a
+visual gallery is in [`toolbar-themes.png`](toolbar-themes.png).
+
+Some upstream base16 palettes still have low-contrast syntax colors (for
+example `material-lighter`). The editor does not rewrite those palettes; it
+only guarantees readable UI chrome and icons.
+
 ## 7. Build and quality
 
 - TypeScript with `strict`, emitted `.d.ts` files.
@@ -240,14 +279,16 @@ the public API.
 - Vitest + jsdom for model, pointer, history and component interaction tests.
 - ESLint (flat config) and Prettier.
 - No runtime dependencies. React is an optional peer for the wrapper.
-- CI should run typecheck, lint, tests and the production build.
+- CI runs typecheck, lint, formatting, unit tests, theme audit and production
+  build. Browser layout checks for hover and long-string editing use
+  `playwright-core` with a local Chromium.
 
-Future browser-level tests (Playwright) should cover focus, caret, IME,
-clipboard and real layout, which jsdom cannot verify.
+Focus, caret, IME and clipboard behaviour still deserve deeper browser-level
+tests.
 
 ## 8. Roadmap
 
-### 1.0.0 — foundation (current)
+### 1.0.0 — foundation
 
 - Lazy renderer, inline value/key editing, add/delete/duplicate/type change.
 - Multiline string editing with `Shift+Enter`.
@@ -255,13 +296,13 @@ clipboard and real layout, which jsdom cannot verify.
 - Viewer-compatible options and themes, toolbar, model-based search.
 - TypeScript types, ESM/CJS/IIFE builds, React wrapper, demo, tests.
 
-### 1.1.0 — editing depth
+### 1.1.0 — integration and productivity
 
-- Copy/paste of subtrees.
-- Drag/drop or keyboard move.
-- Better type conversion rules and validation feedback.
-- Browser tests for focus, caret and IME.
-- Performance fixtures and budgets.
+- Dirty state, `json-input` drafts and `getDataAsText`/`download`.
+- Copy/paste of subtrees and duplicate shortcuts.
+- Search & replace.
+- Optional custom validator hook.
+- Browser layout tests and theme audit.
 
 ### 1.2.0 — integration
 

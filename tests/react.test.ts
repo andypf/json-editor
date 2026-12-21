@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client"
 import { afterEach, describe, expect, it } from "vitest"
 import type { JsonEditor as JsonEditorElement } from "../src/component"
 import JsonEditor from "../src/react/JsonEditor"
-import type { JsonChangeDetail } from "../src/types"
+import type { JsonChangeDetail, JsonDirtyDetail } from "../src/types"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -18,6 +18,7 @@ describe("React wrapper", () => {
     document.body.appendChild(container)
     const root = createRoot(container)
     const changes: JsonChangeDetail[] = []
+    const dirtyStates: boolean[] = []
 
     await act(async () => {
       root.render(
@@ -26,6 +27,7 @@ describe("React wrapper", () => {
           showToolbar: true,
           expanded: 2,
           onChange: (detail: JsonChangeDetail) => changes.push(detail),
+          onDirty: (detail: JsonDirtyDetail) => dirtyStates.push(detail.dirty),
         })
       )
     })
@@ -40,6 +42,7 @@ describe("React wrapper", () => {
       element.setValue("/a", 2)
     })
     expect(changes.at(-1)).toMatchObject({ operation: "update", pointer: "/a", value: 2 })
+    expect(dirtyStates).toEqual([true])
 
     await act(async () => {
       root.render(React.createElement(JsonEditor, { data: { a: 1 }, readonly: false }))

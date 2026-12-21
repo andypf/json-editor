@@ -23,7 +23,7 @@ const sample: JsonValue = {
   ratio: 0.75,
 }
 
-const editor = document.querySelector<JsonEditor>("#editor")
+const editor = document.querySelector<JsonEditor>("#editor")!
 if (!editor) throw new Error("Editor element is missing")
 
 editor.data = sample

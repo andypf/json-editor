@@ -2,6 +2,42 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.0
+
+### Added
+
+- Dirty state via `isDirty`, `markClean()` and the `json-dirty` event.
+- Live `json-input` drafts while editing, without mutating the document or history.
+- `getDataAsText(indent)` and browser-only `download(filename, indent)`.
+- `showIndentGuides` (`show-indent-guides`) option.
+- Contrast-aware UI foreground (`themeForegroundColor`, `--je-fg`) that keeps
+  icons and UI chrome readable across all bundled themes.
+- React props `onInput` and `onDirty`.
+
+### Changed
+
+- Compact ghost toolbar with grouped controls, SVG history icons and a
+  long-string-friendly inline editor.
+- Row actions use consistent SVG icons; copy is a real focusable button.
+- Indent guides use one continuous line per level, aligned with the expand icon.
+- Read-only mode now also disables type changes and toolbar undo/redo/reset.
+- `enableUndo` only controls undo/redo interactions; change tracking remains
+  available for dirty state.
+
+### Fixed
+
+- Prevented prototype pollution through `__proto__` keys.
+- Rejected shared references, circular structures and sparse arrays.
+- Cloned `setData`/`setValue`/`insert` inputs so caller objects cannot mutate the
+  editor state.
+- Guarded against non-cloneable values such as proxies.
+- Fixed search navigation, toolbar search synchronization and stale search
+  highlights after edits.
+- Fixed deep shift-click collapse, IME commits, invalid Tab commits and focus
+  loss after cancelling an edit.
+- Fixed long-string input overflow/inner scrollbars and a 2px row-action overlap.
+- Added theme contrast audit and browser layout checks.
+
 ## 1.0.0
 
 Initial stable release.

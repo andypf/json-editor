@@ -15,6 +15,7 @@ export interface ToolbarState {
   showDetails: boolean
   canUndo: boolean
   canRedo: boolean
+  readonly: boolean
 }
 
 export interface SearchInfo {
@@ -35,9 +36,40 @@ function iconButton(iconClass: string, title: string, label: string): HTMLButton
   return button
 }
 
+function historyIcon(direction: "undo" | "redo"): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  svg.setAttribute("viewBox", "0 0 24 24")
+  svg.setAttribute("width", "16")
+  svg.setAttribute("height", "16")
+  svg.setAttribute("fill", "none")
+  svg.setAttribute("stroke", "currentColor")
+  svg.setAttribute("stroke-width", "2")
+  svg.setAttribute("stroke-linecap", "round")
+  svg.setAttribute("stroke-linejoin", "round")
+  svg.setAttribute("aria-hidden", "true")
+
+  const paths =
+    direction === "undo" ? ["M7 5 3 9l4 4", "M3 9h9a4 4 0 0 1 0 8h-2"] : ["M17 5l4 4-4 4", "M21 9h-9a4 4 0 0 0 0 8h2"]
+
+  for (const definition of paths) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path")
+    path.setAttribute("d", definition)
+    svg.appendChild(path)
+  }
+  return svg
+}
+
+function toolbarGroup(...children: HTMLElement[]): HTMLDivElement {
+  const group = document.createElement("div")
+  group.className = "toolbar-group"
+  group.append(...children)
+  return group
+}
+
 /**
- * Toolbar with the same visual language and search controls as
- * `@andypf/json-viewer`, extended with undo/redo.
+ * Compact toolbar with the same visual language as `@andypf/json-viewer`.
+ * Buttons are ghost controls; icons follow the theme foreground instead of a
+ * permanent filled tile.
  */
 export class Toolbar {
   readonly element: HTMLDivElement
@@ -51,6 +83,7 @@ export class Toolbar {
   #infoButton: HTMLButtonElement
   #undoButton: HTMLButtonElement
   #redoButton: HTMLButtonElement
+  #resetButton: HTMLButtonElement
   #outdentButton: HTMLButtonElement
 
   constructor(state: ToolbarState, callbacks: ToolbarCallbacks) {
@@ -66,20 +99,14 @@ export class Toolbar {
     options.className = "options"
     toolbar.appendChild(options)
 
-    const resetButton = iconButton("refresh", "Reset to initial data", "Reset to initial data")
-    resetButton.dataset.toolbar = "reset"
-    resetButton.addEventListener("click", () => this.#callbacks.onReset())
-    options.appendChild(resetButton)
-
     this.#undoButton = document.createElement("button")
     this.#undoButton.type = "button"
     this.#undoButton.className = "icon-wrapper"
     this.#undoButton.title = "Undo (Ctrl+Z)"
     this.#undoButton.setAttribute("aria-label", "Undo")
     this.#undoButton.dataset.toolbar = "undo"
-    this.#undoButton.textContent = "\u21b6"
+    this.#undoButton.appendChild(historyIcon("undo"))
     this.#undoButton.addEventListener("click", () => this.#callbacks.onUndo())
-    options.appendChild(this.#undoButton)
 
     this.#redoButton = document.createElement("button")
     this.#redoButton.type = "button"
@@ -87,41 +114,42 @@ export class Toolbar {
     this.#redoButton.title = "Redo (Ctrl+Shift+Z)"
     this.#redoButton.setAttribute("aria-label", "Redo")
     this.#redoButton.dataset.toolbar = "redo"
-    this.#redoButton.textContent = "\u21b7"
+    this.#redoButton.appendChild(historyIcon("redo"))
     this.#redoButton.addEventListener("click", () => this.#callbacks.onRedo())
-    options.appendChild(this.#redoButton)
+
+    options.appendChild(toolbarGroup(this.#undoButton, this.#redoButton))
 
     const expandButton = iconButton("plus", "Expand one level", "Expand one level")
     expandButton.dataset.toolbar = "expand"
     expandButton.addEventListener("click", () => {
       this.#callbacks.onExpandedChange(this.#state.expanded + 1)
     })
-    options.appendChild(expandButton)
 
     const collapseButton = iconButton("minus", "Collapse one level", "Collapse one level")
     collapseButton.dataset.toolbar = "collapse"
     collapseButton.addEventListener("click", () => {
       this.#callbacks.onExpandedChange(Math.max(0, this.#state.expanded - 1))
     })
-    options.appendChild(collapseButton)
+
+    options.appendChild(toolbarGroup(expandButton, collapseButton))
 
     const indentButton = iconButton("indent", "Increase indent", "Increase indent")
     indentButton.dataset.toolbar = "indent"
     indentButton.addEventListener("click", () => {
       this.#callbacks.onIndentChange(this.#state.indent + 1)
     })
-    options.appendChild(indentButton)
 
     this.#outdentButton = iconButton("outdent", "Decrease indent", "Decrease indent")
     this.#outdentButton.dataset.toolbar = "outdent"
     this.#outdentButton.addEventListener("click", () => {
       this.#callbacks.onIndentChange(Math.max(0, this.#state.indent - 1))
     })
-    options.appendChild(this.#outdentButton)
+
+    options.appendChild(toolbarGroup(indentButton, this.#outdentButton))
 
     this.#infoButton = iconButton("info", "Toggle details", "Toggle details")
     this.#infoButton.dataset.toolbar = "details"
-    options.appendChild(this.#infoButton)
+    options.appendChild(toolbarGroup(this.#infoButton))
     this.#infoIcon = this.#infoButton.firstElementChild as HTMLSpanElement
     this.#infoButton.addEventListener("click", () => {
       this.#callbacks.onShowDetailsChange(!this.#state.showDetails)
@@ -177,6 +205,14 @@ export class Toolbar {
     this.#nextButton.addEventListener("click", () => this.#callbacks.onNavigate(1))
     searchWrapper.appendChild(this.#nextButton)
 
+    const resetButton = iconButton("refresh", "Reset to initial data", "Reset to initial data")
+    resetButton.dataset.toolbar = "reset"
+    resetButton.addEventListener("click", () => this.#callbacks.onReset())
+    this.#resetButton = resetButton
+    const footer = toolbarGroup(resetButton)
+    footer.classList.add("toolbar-footer")
+    toolbar.appendChild(footer)
+
     this.#renderState()
   }
 
@@ -202,12 +238,15 @@ export class Toolbar {
   }
 
   setSearchTerm(term: string): void {
-    this.#searchInput.value = term
+    if (this.#searchInput.value !== term) {
+      this.#searchInput.value = term
+    }
   }
 
   #renderState(): void {
     this.#undoButton.disabled = !this.#state.canUndo
     this.#redoButton.disabled = !this.#state.canRedo
+    this.#resetButton.disabled = this.#state.readonly
     this.#outdentButton.disabled = this.#state.indent <= 0
 
     this.#infoIcon.classList.toggle("active", this.#state.showDetails)

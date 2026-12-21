@@ -1440,21 +1440,84 @@ const isSafeThemeValue = (value: unknown): value is string => {
   return true
 }
 
-export const themeStyles = (nameOrObject: string | Record<string, string>): string => {
-  let theme: Record<string, string>
+const resolveTheme = (nameOrObject: string | Record<string, string>): Record<string, string> => {
   if (typeof nameOrObject === "string") {
-    if (themes[nameOrObject] === undefined) {
+    if (!Object.prototype.hasOwnProperty.call(themes, nameOrObject)) {
       throw new Error(`${nameOrObject} not found`)
     }
-    theme = themes[nameOrObject].reduce<Record<string, string>>((map, v, i) => {
-      const key = `base0${i.toString(16).toUpperCase()}`
-      map[key] = v
+    return themes[nameOrObject].reduce<Record<string, string>>((map, value, index) => {
+      map[`base0${index.toString(16).toUpperCase()}`] = value
       return map
     }, {})
-  } else {
-    theme = nameOrObject
+  }
+  return nameOrObject
+}
+
+const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
+
+const parseHexColor = (value: string): [number, number, number] | null => {
+  const match = HEX_COLOR.exec(value.trim())
+  if (!match) return null
+  let body = match[1]
+  if (body.length === 3) {
+    body = body
+      .split("")
+      .map((character) => character + character)
+      .join("")
+  }
+  return [
+    Number.parseInt(body.slice(0, 2), 16) / 255,
+    Number.parseInt(body.slice(2, 4), 16) / 255,
+    Number.parseInt(body.slice(4, 6), 16) / 255,
+  ]
+}
+
+const relativeLuminance = ([red, green, blue]: [number, number, number]): number => {
+  const linear = (channel: number): number =>
+    channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+}
+
+const contrastRatio = (first: [number, number, number], second: [number, number, number]): number => {
+  const firstLuminance = relativeLuminance(first)
+  const secondLuminance = relativeLuminance(second)
+  return (Math.max(firstLuminance, secondLuminance) + 0.05) / (Math.min(firstLuminance, secondLuminance) + 0.05)
+}
+
+/**
+ * Picks the theme foreground with the best contrast against the default
+ * background. This keeps toolbar icons, keys and UI text readable across all themes,
+ * including palettes where `base0D` is too close to `base01`.
+ */
+export const themeForegroundColor = (nameOrObject: string | Record<string, string>): string => {
+  let theme: Record<string, string>
+  try {
+    theme = resolveTheme(nameOrObject)
+  } catch {
+    return "var(--base07)"
   }
 
+  const background = theme.base00 ? parseHexColor(theme.base00) : null
+  if (!background) return "var(--base07)"
+
+  let best = "var(--base07)"
+  let bestContrast = -1
+  for (const key of ["base07", "base06", "base05"]) {
+    const value = theme[key]
+    if (typeof value !== "string") continue
+    const color = parseHexColor(value)
+    if (!color) continue
+    const contrast = contrastRatio(color, background)
+    if (contrast > bestContrast) {
+      bestContrast = contrast
+      best = value
+    }
+  }
+  return best
+}
+
+export const themeStyles = (nameOrObject: string | Record<string, string>): string => {
+  const theme = resolveTheme(nameOrObject)
   const entries = Object.entries(theme)
   const normalizedEntries = entries.map(([key, value]) => {
     const match = /^base0([0-9a-f])$/i.exec(key)
