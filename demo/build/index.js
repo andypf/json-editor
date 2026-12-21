@@ -4406,7 +4406,7 @@ SOFTWARE.
   };
   var SAMPLE = {
     name: "json-editor",
-    version: "1.1.2",
+    version: "1.1.3",
     description: "A fast, embeddable JSON editor built as a Web Component.",
     active: true,
     stars: 113,

@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.3
+
+Documentation patch.
+
+### Changed
+
+- Replaced the playground screenshots with editor component screenshots.
+- Refreshed the demo version label and theme gallery for 1.1.3.
+
 ## 1.1.2
 
 Documentation patch.
