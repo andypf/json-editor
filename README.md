@@ -14,7 +14,7 @@ component as a read-only viewer.
 The two packages are independent. The viewer remains the leaner choice for pure
 display, while the editor is the one to use when JSON has to be changed.
 
-> Status: `1.1.1`. The public API follows semantic versioning.
+> Status: `1.1.2`. The public API follows semantic versioning.
 
 ![json-editor with the default-light theme](docs/editor-light.png)
 

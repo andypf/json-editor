@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.2
+
+Documentation patch.
+
+### Changed
+
+- Added npm, license, bundle size, coverage, CI, tooling and sponsor badges.
+- Updated the bundle-size comparison with `@andypf/json-viewer`.
+- Refreshed the demo and screenshots for 1.1.2.
+
 ## 1.1.1
 
 First published release. Includes the 1.1.0 feature set plus the packaging,
