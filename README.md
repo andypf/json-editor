@@ -1,5 +1,7 @@
 # json-editor
 
+![Size](https://img.shields.io/badge/size-85.5KB-green.svg) ![Gzipped](https://img.shields.io/badge/gzipped-24.6KB-brightgreen.svg) [![License](https://img.shields.io/npm/l/%40andypf%2Fjson-editor?color=yellow)](LICENSE.md) [![Coverage](https://img.shields.io/badge/coverage-85.1%25-orange.svg)](#development) [![npm](https://img.shields.io/npm/v/%40andypf%2Fjson-editor)](https://www.npmjs.com/package/@andypf/json-editor) [![CI](https://github.com/andypf/json-editor/actions/workflows/ci.yml/badge.svg)](https://github.com/andypf/json-editor/actions/workflows/ci.yml) ![Tools](https://img.shields.io/badge/tools-Shadow_DOM%2C_Web_Component%2C_React%2C_TypeScript-red) [![Sponsor](https://img.shields.io/badge/sponsor-GitHub_Sponsors-ea4aaa?logo=github)](https://github.com/sponsors/andypf)
+
 A fast, embeddable JSON editor built with Web Components and TypeScript.
 
 `@andypf/json-editor` is the editable further development of
@@ -430,13 +432,13 @@ read-only use.
 
 ## Bundle size
 
-The ESM build (`dist/esm/index.js`) is approximately **86 KB minified / 25 KB
+The ESM build (`dist/esm/index.js`) is approximately **85.5 KB minified / 24.6 KB
 gzip** and includes all 78 themes. The standalone themes entry is about
 **16 KB minified / 6.6 KB gzip**; the editor core excluding the palette data is
 roughly **18 KB gzip**.
 
-For comparison, `@andypf/json-viewer` documents a size of about **37.9 KB
-minified / 12.4 KB gzip**. The editor is larger because it adds editing,
+For comparison, `@andypf/json-viewer` documents a size of about **47.7 KB
+minified / 15.3 KB gzip**. The editor is larger because it adds editing,
 history, dirty state, events and the editor UI.
 
 Measured sizes may change slightly between releases. Run `pnpm build` and
