@@ -58,8 +58,8 @@
           </div>
 
           <form id="options-form">
-            <fieldset>
-              <legend>Appearance</legend>
+            <details class="option-group" open>
+              <summary>Appearance</summary>
 
               <div class="field">
                 <label for="theme">Theme</label>
@@ -79,6 +79,9 @@
                   <option value="5">5</option>
                   <option value="6">6</option>
                 </select>
+                <p class="field-hint">
+                  Use a number for large documents. <code>true</code> expands every container and can be slow.
+                </p>
               </div>
 
               <div class="field">
@@ -135,10 +138,10 @@
                   <span class="slider"></span>
                 </label>
               </div>
-            </fieldset>
+            </details>
 
-            <fieldset>
-              <legend>Toolbar &amp; actions</legend>
+            <details class="option-group" open>
+              <summary>Toolbar &amp; actions</summary>
 
               <div class="field field-switch">
                 <label for="show-toolbar">Show toolbar</label>
@@ -171,10 +174,10 @@
                   <span class="slider"></span>
                 </label>
               </div>
-            </fieldset>
+            </details>
 
-            <fieldset>
-              <legend>Editing</legend>
+            <details class="option-group">
+              <summary>Editing</summary>
 
               <div class="field field-switch">
                 <label for="readonly">Read only</label>
@@ -204,10 +207,10 @@
                   data-number-option="maxUndoSteps"
                 />
               </div>
-            </fieldset>
+            </details>
 
-            <fieldset>
-              <legend>Tree behavior</legend>
+            <details class="option-group">
+              <summary>Tree behavior</summary>
 
               <div class="field field-switch">
                 <label for="expand-empty">Expand empty containers</label>
@@ -226,7 +229,7 @@
               </div>
 
               <div class="field">
-                <label for="array-chunk-size">Array chunk size</label>
+                <label for="array-chunk-size">Children per chunk</label>
                 <input
                   id="array-chunk-size"
                   type="number"
@@ -235,13 +238,13 @@
                   step="1"
                   data-number-option="arrayChunkSize"
                 />
+                <p class="field-hint">
+                  Rendered per block for arrays and objects. It only affects rendering; all data stays available via
+                  “Show more”.
+                </p>
               </div>
-            </fieldset>
+            </details>
           </form>
-
-          <div class="options-actions">
-            <button id="reset-data" class="button button-small" type="button">Reset data</button>
-          </div>
         </div>
       </details>
 
@@ -254,6 +257,8 @@
           <div class="workspace-actions">
             <button id="mark-saved" class="button button-small" type="button">Mark saved</button>
             <button id="download" class="button button-small" type="button">Download</button>
+            <button id="reset-data" class="button button-small" type="button">Reset data</button>
+            <button id="jump-output" class="button button-small" type="button">Live JSON ↓</button>
           </div>
         </div>
 
@@ -275,7 +280,7 @@
           <andypf-json-editor id="editor"></andypf-json-editor>
         </div>
 
-        <div class="output-card">
+        <div id="output-card" class="output-card">
           <div class="tabs" role="tablist" aria-label="Output view">
             <button
               class="tab"
@@ -341,6 +346,12 @@
     </footer>
 
     <noscript>This playground requires JavaScript.</noscript>
+    <script>
+      // Start with the options collapsed on narrow screens.
+      if (window.matchMedia("(max-width: 1080px)").matches) {
+        document.querySelector(".options-panel")?.removeAttribute("open")
+      }
+    </script>
     <script>
       // The esbuild dev server does not send cache headers, so bust the cache
       // for the bundle on every page load.

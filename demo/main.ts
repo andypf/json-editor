@@ -84,6 +84,17 @@ const markSavedButton = query<HTMLButtonElement>("#mark-saved")
 const downloadButton = query<HTMLButtonElement>("#download")
 const resetDataButton = query<HTMLButtonElement>("#reset-data")
 const resetOptionsButton = query<HTMLButtonElement>("#reset-options")
+const jumpOutputButton = query<HTMLButtonElement>("#jump-output")
+const outputCard = query<HTMLElement>("#output-card")
+const optionsPanel = query<HTMLDetailsElement>(".options-panel")
+const desktopOptions = window.matchMedia("(min-width: 1081px)")
+
+function syncOptionsPanel(): void {
+  if (desktopOptions.matches) optionsPanel.open = true
+}
+
+desktopOptions.addEventListener("change", syncOptionsPanel)
+syncOptionsPanel()
 
 const outputJson = query<HTMLElement>("#output-json")
 const outputHtml = query<HTMLElement>("#output-html")
@@ -392,6 +403,14 @@ markSavedButton.addEventListener("click", () => {
 
 downloadButton.addEventListener("click", () => {
   editor.download("json-editor-demo.json")
+})
+
+jumpOutputButton.addEventListener("click", () => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  outputCard.scrollIntoView({
+    behavior: reduceMotion ? "auto" : "smooth",
+    block: "start",
+  })
 })
 
 optionsForm.addEventListener("submit", (event) => {

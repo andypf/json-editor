@@ -4453,6 +4453,15 @@ SOFTWARE.
   var downloadButton = query("#download");
   var resetDataButton = query("#reset-data");
   var resetOptionsButton = query("#reset-options");
+  var jumpOutputButton = query("#jump-output");
+  var outputCard = query("#output-card");
+  var optionsPanel = query(".options-panel");
+  var desktopOptions = window.matchMedia("(min-width: 1081px)");
+  function syncOptionsPanel() {
+    if (desktopOptions.matches) optionsPanel.open = true;
+  }
+  desktopOptions.addEventListener("change", syncOptionsPanel);
+  syncOptionsPanel();
   var outputJson = query("#output-json");
   var outputHtml = query("#output-html");
   var source = query("#source");
@@ -4711,6 +4720,13 @@ ${escapeContent(
   });
   downloadButton.addEventListener("click", () => {
     editor.download("json-editor-demo.json");
+  });
+  jumpOutputButton.addEventListener("click", () => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    outputCard.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start"
+    });
   });
   optionsForm.addEventListener("submit", (event) => {
     event.preventDefault();
