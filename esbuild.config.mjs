@@ -75,6 +75,7 @@ const demoContext = await esbuild.context({
   outdir: "demo/build",
   format: "iife",
   minify: false,
+  sourcemap: false,
 })
 
 const args = process.argv.slice(2)

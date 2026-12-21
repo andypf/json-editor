@@ -30,3 +30,12 @@ jobs:
       - run: pnpm test:input
       - run: pnpm theme:audit
       - run: pnpm build
+
+      - name: Check committed demo bundle
+        run: |
+          pnpm build:demo
+          if ! git diff --quiet -- demo/build/index.js; then
+            echo "::error::demo/build/index.js is stale. Run 'pnpm build:demo' and commit the result."
+            git diff --stat -- demo/build/index.js
+            exit 1
+          fi

@@ -70,6 +70,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/build-cjs-types.mjs && NODE_ENV=production node esbuild.config.mjs",
+    "build:demo": "node esbuild.config.mjs",
     "prepack": "pnpm build",
     "dev": "node esbuild.config.mjs --watch",
     "typecheck": "tsc --noEmit",

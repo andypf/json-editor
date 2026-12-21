@@ -456,11 +456,15 @@ pnpm typecheck
 pnpm lint
 pnpm format:check
 pnpm build         # ESM, CJS, IIFE and type declarations in dist/
+pnpm build:demo    # rebuild demo/build/index.js for GitHub Pages
 ```
 
 `pnpm test:hover` and `pnpm test:input` use a local Chromium build. Set
 `CHROME_BIN` if it is not found automatically. The demo is in
-`demo/index.html` and is bundled with esbuild.
+`demo/index.html` and is bundled with esbuild. Its built bundle,
+`demo/build/index.js`, is committed because GitHub Pages serves it directly
+from the repository; run `pnpm build:demo` and commit the result after demo
+changes.
 
 The design notes and architecture are in [`docs/concept.md`](docs/concept.md).
 
