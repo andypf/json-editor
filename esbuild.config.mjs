@@ -1,6 +1,6 @@
 import * as esbuild from "esbuild"
 import { readFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { relative, resolve } from "node:path"
 import postcss from "postcss"
 import postcssMinify from "postcss-minify"
 
@@ -11,7 +11,9 @@ const cssInlinePlugin = {
   name: "css-inline",
   setup(build) {
     build.onResolve({ filter: /\.css\?inline$/ }, (args) => ({
-      path: resolve(args.resolveDir, args.path.replace(/\?inline$/, "")),
+      path: relative(process.cwd(), resolve(args.resolveDir, args.path.replace(/\?inline$/, "")))
+        .split("\\")
+        .join("/"),
       namespace: "css-inline",
     }))
 
